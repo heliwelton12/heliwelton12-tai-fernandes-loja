@@ -42,3 +42,6 @@
 
 /compartilhar-tai-20261226-v2.jpg
   Cache-Control: public, max-age=31536000, immutable
+
+/compartilhar-tai-20261226-v3.jpg
+  Cache-Control: public, max-age=31536000, immutable
