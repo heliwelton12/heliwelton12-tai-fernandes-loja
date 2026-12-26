@@ -9,6 +9,20 @@ Este arquivo diferencia o que já foi validado do que ainda precisa passar pela 
 - ⏳ **Pendente** — ainda precisa de teste formal antes da versão 1.0.0.
 - ❌ **Falhou** — problema encontrado e ainda não corrigido.
 
+## Luna — revisão da integração (26/12/2026)
+
+| Área | Cenário | Ambiente | Status |
+|---|---|---|---|
+| API Luna | Gemma com raciocínio desabilitado e JSON explícito | Node, modelo simulado | ✅ |
+| API Luna | JSON textual/cercado e objeto estruturado; índices dentro do catálogo | Node, modelo simulado | ✅ |
+| API Luna | Erros de inferência e resposta inválida, modo local e logs sem conteúdo de clientes | Node, modelo simulado | ✅ |
+| Chat Luna | Resposta de esclarecimento sem cartões; preservação do encaminhamento | Node, fetch simulado | ✅ |
+| Regressão | Suíte completa de 26 testes unitários: catálogo, fotos, tamanhos, Luna e assistente de peça | Node | ✅ |
+| Preview Cloudflare | Build e nova inferência real, inclusive pergunta aberta | Cloudflare | ⏳ |
+| Produção | Publicação somente após validação do preview | Cloudflare | ⏳ |
+
+Comando de teste: `node --test tests/*.test.js` — 26 aprovados, zero falhas. Os testes simulam a Workers AI e não demonstram, por si só, a disponibilidade real do modelo no ambiente da loja.
+
 ## Testes já realizados
 
 | Área | Cenário | Ambiente | Status | Observação |

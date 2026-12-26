@@ -25,8 +25,8 @@ export async function enhance({q,product,products,messages,response,filters}){
     const {text,indices,contact}=await res.json()
     if(!text||!Array.isArray(indices)||indices.some(i=>!Number.isInteger(i)||!options[i]))return response
     const cards=indices.map(i=>options[i])
-    if(response.cards&&!cards.length)return response
+    // Uma resposta válida pode esclarecer uma dúvida sem recomendar peças.
     const keepFacts=!response.cards && !cards.length && (product || !response.contact) && !response.text.includes('Oi!')
-    return {...response,ai:true,text:keepFacts?text+'\n'+response.text:text,cards,contact:contact||!!(product&&response.contact)}
+    return {...response,ai:true,text:keepFacts?text+'\n'+response.text:text,cards,contact:contact===true||!!response.contact}
   }catch{return response}
 }

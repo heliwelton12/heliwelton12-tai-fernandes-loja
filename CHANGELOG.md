@@ -1,5 +1,14 @@
 # Changelog
 
+## 26/12/2026 — Luna: integração com Workers AI
+
+- Mantido o modelo Gemma 4 e o controle de ativação do ambiente gratuito; a chamada solicita resposta direta, com raciocínio desabilitado e formato JSON explícito.
+- A função aceita JSON textual (inclusive com cercas de código) ou objeto estruturado, mantém as validações de texto e índices e registra apenas a etapa/código de falha, sem conteúdo de clientes.
+- O chat deixa de descartar esclarecimentos válidos sem cartões e conserva o encaminhamento de atendimento quando necessário.
+- Adicionados seis testes de regressão à suíte de Luna.
+
+**Status:** 26 testes automatizados aprovados; build de preview e inferência real da Cloudflare ainda devem ser validados antes da publicação em produção.
+
 ## V47.2 — estabilidade da sessão administrativa
 
 - corrigida condição em que `/admin` podia ficar preso em **“Verificando acesso administrativo…”** após trocar de aba e retornar;
