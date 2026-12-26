@@ -2,7 +2,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
 const productionOrigin = 'https://taifernandes-modaintima.pages.dev'
-const shareImagePath = '/compartilhar-tai-20261226-v3.jpg'
+const shareImagePath = '/compartilhar-tai-20261226-v4.jpg'
 
 // Social crawlers read the built HTML, not the client-side React app.
 // Use the immutable Cloudflare deployment URL for previews; keep the
