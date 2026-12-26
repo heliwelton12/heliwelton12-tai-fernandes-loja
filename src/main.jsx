@@ -1,11 +1,13 @@
 import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
 import PublicLuna from './PublicLuna'
+import {isPreviewHost} from './lib/previewMode.js'
 import App from './App.jsx'
 import './styles.css'
 import './store-v2.css'
 import './store-redesign.css'
 
+const PreviewAdmin = lazy(() => import('./PreviewAdmin.jsx'))
 const AdminApp = lazy(() => import('./AdminApp.jsx'))
 const PrivacyPage = lazy(() => import('./PrivacyPage.jsx'))
 const NotFoundPage = lazy(() => import('./NotFoundPage.jsx'))
@@ -87,6 +89,8 @@ if (!isStoreRoute && !isAdminRoute && !isPrivacyRoute) {
   setCanonical('')
 }
 
+if(isPreviewHost()){setMeta('robots','noindex, nofollow, noarchive');setCanonical('')}
+
 let page = <NotFoundPage />
 
 if (isStoreRoute) {
@@ -94,7 +98,7 @@ if (isStoreRoute) {
 }
 
 if (isAdminRoute) {
-  page = <AdminApp />
+  page = isPreviewHost()? <PreviewAdmin/> : <AdminApp />
 }
 
 if (isPrivacyRoute) {

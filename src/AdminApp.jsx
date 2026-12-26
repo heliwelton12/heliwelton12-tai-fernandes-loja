@@ -1,3 +1,8 @@
+import AdminOperations from './AdminOperations'
+import VariantEditor from './VariantEditor'
+import {reconcileVariants,variantKey} from './lib/inventory'
+import {validatePrice} from './lib/adminOperations'
+import {editorialDescription} from './lib/editorialDescriptions'
 import AdminOverview from './AdminOverview'
 import PhotoFields from './PhotoFields'
 import {initialLink, linkError} from './lib/photoColors'
@@ -13,7 +18,10 @@ const EMPTY_FORM = {
   description: '',
   price: '',
   status: 'available',
-  isNew: true,
+  isNew: false,
+  composition: '',
+  care: '',
+  sizeGuide: '',
   isDemo: false,
   audience: '',
   sizes: '',
@@ -167,6 +175,11 @@ export default function AdminApp() {
   const [products, setProducts] = useState([])
   const [form, setForm] = useState(EMPTY_FORM)
   const [photoSchema, setPhotoSchema] = useState(null)
+  const [detailSchema,setDetailSchema]=useState(false)
+  const [opsReady,setOpsReady]=useState(false)
+  const [orders,setOrders]=useState([])
+  const [history,setHistory]=useState([])
+  const [variantDrafts,setVariantDrafts]=useState({})
   const [media, setMedia] = useState([])
   const [files, setFiles] = useState([])
   const [filePreviews, setFilePreviews] = useState([])
@@ -302,6 +315,7 @@ export default function AdminApp() {
       loadCategories()
       loadProducts()
       loadStoreSettings()
+      loadOperations()
     }
   }, [adminAllowed])
 
@@ -774,6 +788,9 @@ export default function AdminApp() {
         slug,
         name,
         description,
+        composition,
+        care_instructions,
+        size_guide,
         price,
         status,
         is_new,
@@ -801,20 +818,49 @@ export default function AdminApp() {
         )
       `
     const query = columns => supabase.from('products').select(columns).order('created_at', { ascending:false })
-    let {data,error} = await query(fields)
-    const missing = /photo_color|photo_view/.test(error?.message || '')
-    if (missing) {
-      const fallback = await query(fields.replace(', photo_color, photo_view',''))
-      data = fallback.data
-      error = fallback.error
+    let selected=fields, {data,error}=await query(selected)
+    let photoMissing=false,detailMissing=false
+    for(let n=0;n<2&&error;n++){
+      let next=selected
+      if(/composition|care_instructions|size_guide/.test(error.message)){detailMissing=true;next=next.replace(/\s+(composition|care_instructions|size_guide),/g,'')}
+      if(/photo_color|photo_view/.test(error.message)){photoMissing=true;next=next.replace(', photo_color, photo_view','')}
+      if(next===selected)break
+      selected=next;({data,error}=await query(selected))
     }
-    setPhotoSchema(!missing && !error)
+    setPhotoSchema(!photoMissing&&!error)
+    setDetailSchema(!detailMissing&&!error)
     if (error) {
       setMessage(`Erro ao carregar produtos: ${error.message}`)
       return
     }
 
-    setProducts(data || [])
+    setProducts((data||[]).map(p=>({...p,description:editorialDescription(p.id,p.description)})))
+  }
+
+  async function loadOperations(){
+    const [sales,changes]=await Promise.all([
+      supabase.from('tf_orders').select('id,reference,created_at,total,items,status').order('created_at',{ascending:false}).limit(1000),
+      supabase.from('tf_catalog_history').select('id,product_name,action,changes,created_at').order('created_at',{ascending:false}).limit(300)
+    ])
+    setOpsReady(!sales.error&&!changes.error)
+    if(!sales.error)setOrders(sales.data||[])
+    if(!changes.error)setHistory(changes.data||[])
+  }
+  async function refreshOperations(){await Promise.all([loadProducts(),loadOperations()])}
+  async function saveQuickStock(product,v,quantity){
+    let query=supabase.from('product_variants').update({stock_quantity:quantity}).eq('product_id',product.id).eq('id',v.id).eq('active',true)
+    query=v.stock_quantity==null?query.is('stock_quantity',null):query.eq('stock_quantity',v.stock_quantity)
+    const {error}=await query.select('id').single()
+    if(error)throw new Error('Estoque alterado por outra operação ou indisponível. Atualize os dados antes de salvar.')
+  }
+  async function saveQuickPrice(product,price){
+    const {error}=await supabase.from('products').update({price}).eq('id',product.id).eq('price',product.price).select('id').single()
+    if(error)throw new Error('O preço mudou ou não pôde ser salvo. Atualize os dados.')
+  }
+  async function registerSale(lines,reference,confirmed){
+    if(!opsReady)throw new Error('Aplique a atualização do banco antes de registrar vendas.')
+    const {error}=await supabase.rpc('tf_register_sale',{p_items:lines,p_reference:reference.trim()||null,p_allow_unknown:confirmed})
+    if(error)throw error
   }
 
   async function loadStoreSettings() {
@@ -902,6 +948,7 @@ export default function AdminApp() {
       categoryId: categories[0]?.id || '',
     })
     setLinks(new Map())
+    setVariantDrafts({})
     setMedia([])
     setFiles([])
     setMessage('')
@@ -910,14 +957,17 @@ export default function AdminApp() {
   function editProduct(product) {
     window.scrollTo(0,0)
     setMobileSection('editor')
-    const sizes = [...new Set((product.variants || []).map((item) => item.size).filter(Boolean))]
-    const colors = [...new Set((product.variants || []).map((item) => item.color).filter(Boolean))]
+    const sizes = [...new Set((product.variants || []).filter(item=>item.active!==false).map((item) => item.size).filter(Boolean))]
+    const colors = [...new Set((product.variants || []).filter(item=>item.active!==false).map((item) => item.color).filter(Boolean))]
 
     setForm({
       id: product.id,
       name: product.name,
       categoryId: product.category?.id || '',
       description: product.description || '',
+      composition:product.composition||'',
+      care:product.care_instructions||'',
+      sizeGuide:product.size_guide||'',
       price: String(product.price ?? ''),
       status: product.status,
       isNew: Boolean(product.is_new),
@@ -927,6 +977,7 @@ export default function AdminApp() {
       colors: colors.join(', '),
     })
 
+    setVariantDrafts({})
     setLinks(new Map((product.media || []).map(item=>[item.id,initialLink({id:product.id,colors},item)])))
     setMedia(
       [...(product.media || [])].sort(
@@ -937,38 +988,34 @@ export default function AdminApp() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  async function syncVariants(productId) {
-    const selectedCategory = categories.find((category) => category.id === form.categoryId)
-    const sizes = selectedCategory?.slug === 'sex-shop' ? [] : uniqueList(form.sizes)
-    const colors = uniqueList(form.colors)
-
-    const { error: deleteError } = await supabase
-      .from('product_variants')
-      .delete()
-      .eq('product_id', productId)
-
-    if (deleteError) throw deleteError
-
-    if (!sizes.length && !colors.length) return
-
-    const normalizedSizes = sizes.length ? sizes : [null]
-    const normalizedColors = colors.length ? colors : [null]
-    const rows = []
-
-    for (const size of normalizedSizes) {
-      for (const color of normalizedColors) {
-        rows.push({
-          product_id: productId,
-          size,
-          color,
-          stock_quantity: null,
-          active: true,
-        })
-      }
+  async function syncVariants(productId){
+    const original=products.find(p=>p.id===productId)?.variants||[]
+    const {rows,retired}=reconcileVariants(original,isSexShopForm?[]:uniqueList(form.sizes),colorsForPhotos,variantDrafts)
+    const changes=[]
+    for(const row of rows){
+      const old=original.find(v=>v.id===row.id)
+      if(!old&&!row.active)continue
+      const patch={size:row.size,color:row.color,stock_quantity:row.stock_quantity,active:row.active}
+      // Keep the latest recorded quantity when the editor did not change it explicitly.
+      if(old&&variantDrafts[variantKey(row.size,row.color)]?.stock===undefined)delete patch.stock_quantity
+      if(old&&Object.keys(patch).every(k=>patch[k]===old[k]))continue
+      changes.push({id:row.id||null,...patch,expected_stock:old?.stock_quantity??null,stock_changed:'stock_quantity' in patch})
     }
-
-    const { error } = await supabase.from('product_variants').insert(rows)
-    if (error) throw error
+    for(const v of retired)changes.push({id:v.id,size:v.size,color:v.color,active:false,expected_stock:v.stock_quantity??null,stock_changed:false})
+    if(!changes.length)return
+    if(opsReady){
+      const {error}=await supabase.rpc('tf_save_variants',{p_product:productId,p_rows:changes})
+      if(error)throw error
+      return
+    }
+    // Before the optional migration, never delete/recreate existing rows.
+    for(const row of changes){
+      const {id,stock_changed,expected_stock,...patch}=row
+      let query=id?supabase.from('product_variants').update(patch).eq('id',id).eq('product_id',productId):supabase.from('product_variants').insert({...patch,product_id:productId})
+      if(id&&stock_changed)query=expected_stock==null?query.is('stock_quantity',null):query.eq('stock_quantity',expected_stock)
+      const {error}=await query.select('id').single()
+      if(error)throw error
+    }
   }
 
   async function uploadFiles(productId) {
@@ -1034,6 +1081,7 @@ export default function AdminApp() {
     setMessage('')
 
     try {
+      reconcileVariants(products.find(p=>p.id===form.id)?.variants||[],isSexShopForm?[]:uniqueList(form.sizes),colorsForPhotos,variantDrafts)
       const payload = {
         name: form.name.trim(),
         slug: editing
@@ -1041,7 +1089,8 @@ export default function AdminApp() {
           : `${slugify(form.name)}-${Date.now().toString().slice(-6)}`,
         category_id: form.categoryId,
         description: form.description.trim() || null,
-        price: Number(String(form.price).replace(',', '.')),
+        price: validatePrice(form.price),
+        ...(detailSchema?{composition:form.composition.trim()||null,care_instructions:form.care.trim()||null,size_guide:form.sizeGuide.trim()||null}:{}),
         status: form.status,
         is_new: form.isNew,
         is_demo: form.isDemo,
@@ -1068,14 +1117,7 @@ export default function AdminApp() {
         productId = data.id
       }
 
-      const original = products.find(p=>p.id===productId)?.variants || []
-      const unchanged = (field,values) => {
-        const before = new Set(original.map(row=>row[field]).filter(Boolean))
-        return before.size===values.length && values.every(value=>before.has(value))
-      }
-      if (!editing || !unchanged('size',isSexShopForm?[]:uniqueList(form.sizes)) || !unchanged('color',colorsForPhotos)) {
-        await syncVariants(productId)
-      }
+      await syncVariants(productId)
       for (const item of media.filter(item=>item.media_type==='image')) {
         const fields = linkColumns(item.id)
         if (fields.photo_color === item.photo_color && fields.photo_view === item.photo_view) continue
@@ -1191,7 +1233,7 @@ export default function AdminApp() {
         product_id: newProductId,
         size: variant.size || null,
         color: variant.color || null,
-        stock_quantity: variant.stock_quantity ?? null,
+        stock_quantity: null,
         active: variant.active !== false,
       }))
 
@@ -1434,10 +1476,12 @@ export default function AdminApp() {
         >
           Loja
         </button>
+        <button type="button" className={mobileSection==='operations'?'active':''} onClick={()=>openMobileSection('operations')}>Estoque e vendas</button>
       </nav>
 
       <main className="admin-layout">
         {photoSchema === false && <p className="admin-message" role="status">Cadastro e edição pausados. Confira a conexão e os campos photo_color e photo_view no Supabase antes de salvar.</p>}
+        {mobileSection==='operations'&&<AdminOperations products={products.filter(p=>!p.is_demo)} orders={orders} history={history} saveStock={saveQuickStock} savePrice={saveQuickPrice} registerSale={registerSale} onEdit={editProduct} refresh={refreshOperations} ready={opsReady}/>}
         <section className={`admin-editor ${mobileSection !== 'editor' ? 'admin-mobile-section-hidden' : ''}`}>
           <div className="admin-section-heading">
             <div>
@@ -1555,10 +1599,16 @@ export default function AdminApp() {
                   rows="4"
                   value={form.description}
                   onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))}
-                  placeholder="Informações do produto"
+                  placeholder="Descreva a modelagem, peças que acompanham e acabamentos reais."
                 />
               </label>
+              {detailSchema&&<>
+              <label className="admin-field admin-field-full"><span>Composição (etiqueta)</span><input value={form.composition} placeholder="Ex.: composição informada na etiqueta" onChange={e=>setForm(p=>({...p,composition:e.target.value}))}/><small>Informe apenas a composição confirmada pelo fornecedor.</small></label>
+              <label className="admin-field admin-field-full"><span>Cuidados de lavagem</span><textarea rows="2" value={form.care} onChange={e=>setForm(p=>({...p,care:e.target.value}))} placeholder="Conforme indicação da etiqueta."/></label>
+              {!isSexShopForm&&<label className="admin-field admin-field-full"><span>Guia de medidas da peça (cm)</span><textarea rows="3" value={form.sizeGuide} onChange={e=>setForm(p=>({...p,sizeGuide:e.target.value}))} placeholder="M — busto ..., cintura ..., quadril ..."/><small>Somente medidas conferidas. Deixe em branco se não souber.</small></label>}
+              </>}
             </div>
+            <VariantEditor existing={products.find(p=>p.id===form.id)?.variants||[]} sizes={isSexShopForm?[]:uniqueList(form.sizes)} colors={colorsForPhotos} drafts={variantDrafts} setDrafts={setVariantDrafts}/>
 
             <div className="admin-checks">
               <label>

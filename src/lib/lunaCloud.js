@@ -14,7 +14,7 @@ function combineFacts(text,facts) {
   const missing=(facts.match(/[^.!?\n]+[.!?]?/g)||[]).map(s=>s.trim()).filter(s=>s&&!answer.includes(normalize(s)))
   return [text,...missing].join('\n')
 }
-const describe=p=>[p.name,p.category,p.price,p.colors?.length?'Cores cadastradas: '+p.colors.join(', '):'Cores a confirmar',p.sizes?.length?'Tamanhos cadastrados: '+p.sizes.join(', '):'Tamanho a confirmar',p.description].filter(Boolean).join(' | ')
+const describe=p=>[p.name,p.category,p.price,p.colors?.length?'Cores cadastradas: '+p.colors.join(', '):'Cores a confirmar',p.sizes?.length?'Tamanhos cadastrados: '+p.sizes.join(', '):'Tamanho a confirmar',p.description,p.composition&&'Composição: '+p.composition,p.sizeGuide&&'Medidas: '+p.sizeGuide].filter(Boolean).join(' | ')
 // Respect cloud rate-limit windows across all Luna dialogs in this tab.
 let cloudRetryUntil=0
 function rememberRetryAfter(res){
@@ -24,7 +24,7 @@ function rememberRetryAfter(res){
   if(Number.isFinite(delay)&&delay>0)cloudRetryUntil=Math.max(cloudRetryUntil,Date.now()+Math.min(delay,86400000))
 }
 export async function enhance({q,product,products,messages,response,filters}){
-  if(q==='Nova busca'||response.browse||response.filters&&!response.cards||/\S+@\S+|(?:\d[ .()+-]*){8,}/.test(q))return response
+  if(q==='Nova busca'||response.authoritative||response.browse||response.filters&&!response.cards||/\S+@\S+|(?:\d[ .()+-]*){8,}/.test(q))return response
   if(Date.now()<cloudRetryUntil)return response
   const pool=response.cards
     ? recommend(q,products,response.filters,!!product,12)?.cards || response.cards
@@ -32,7 +32,7 @@ export async function enhance({q,product,products,messages,response,filters}){
   const options=pool.slice(0,12)
   const data={
     q,history:messages.slice(-2).flatMap(m=>[m.q,m.text+' '+(m.cards||[]).map(c=>c.p.name).join(', ')]).map(s=>s.slice(0,220)),
-    options:options.map(c=>describe(c.p).slice(0,320)),piece:product?describe(product).slice(0,480):'',
+    optionIds:options.map(c=>c.p.id||null),pieceId:product?.id||null,options:options.map(c=>describe(c.p).slice(0,320)),piece:product?describe(product).slice(0,480):'',
     facts:response.text.slice(0,360)
   }
   try{

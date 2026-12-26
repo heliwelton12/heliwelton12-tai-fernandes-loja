@@ -803,3 +803,27 @@ body:has(.lia dialog[open]){overflow:hidden}
 .lia-log .luna-category-link{display:block;width:100%;padding:12px 8px;margin:4px 0 14px;background:#faf0f4;border:1px solid #ebd5dd;border-radius:9px;color:#92304e;font-size:13px;font-weight:700;text-align:center;min-height:44px}
 .luna-card .luna-card-category{color:#90536a;font-size:10px;text-transform:uppercase;letter-spacing:.09em;margin:0 0 3px}
 .tf-piece-dialog .tf-catalog-note{font-size:13px;color:#76505e;line-height:1.5;margin:6px 0}
+
+/* TF 2.2: essentials remain visible without obscuring the gallery. */
+.tf-preview-strip{background:#f6e8ec;color:#782b46;text-align:center;padding:6px 12px;font-size:12px;line-height:1.35}
+.tf-preview-strip a{font-weight:700;text-decoration:underline}
+.tf-price-range{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.tf-price-range input{width:100%;min-width:0;padding:10px 7px;font-size:13px}
+.tf-more-colors{background:transparent;color:var(--rose-dark);font-weight:700;border:0;text-decoration:underline;min-height:38px;text-align:left}
+.tf-piece-share{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0}.tf-piece-share button,.tf-piece-share a{border:1px solid #e9d5dc;background:white;border-radius:5px;padding:8px 12px;color:#913c56;font-size:12px;font-weight:600;cursor:pointer;text-decoration:none}
+.tf-stock-note{font-size:13px;font-weight:600;color:#745c45;background:#fbf3e7;border-radius:5px;padding:9px 12px;margin:8px 0}.tf-stock-note.available{color:#286b4c;background:#edf7f0}.tf-stock-note.sold_out,.tf-stock-note.unavailable{color:#922d4d;background:#f9e7ed}
+.tf-size-guide ul{padding-left:20px;font-size:13px;line-height:1.7;color:#59474d}.tf-size-guide a{color:var(--rose-dark);font-size:13px;text-decoration:underline}.tf-preline{white-space:pre-line}
+.tf-purchase-sticky .modal-add-button{width:100%;margin:0}.tf-preview-result{color:#23694d;background:#e9f6ed;padding:12px;font-size:13px;line-height:1.5}
+@media(max-width:760px){
+ .categories-intro h2{font-size:clamp(27px,7vw,35px);line-height:1.1;max-width:none}
+ .categories-intro-copy{margin-top:6px;font-size:13px}.categories-intro-hint{margin-top:8px}
+ .mobile-drawer .tf-fly>button.tf-viewall{min-height:44px;width:100%;padding:10px;margin-bottom:8px;background:#f5e5eb;border-radius:6px}
+ .tf-piece-dialog .tf-purchase-sticky{position:sticky;bottom:0;background:#fffafc;padding:8px 0 calc(8px + env(safe-area-inset-bottom));z-index:4;box-shadow:0 -7px 14px #71516012}
+ .tf-piece-dialog .tf-choices button,.tf-piece-share button,.tf-piece-share a{min-height:44px}
+ .tf-piece-dialog .product-modal-content{padding-bottom:24px}.site .floating-whatsapp{bottom:calc(15px + env(safe-area-inset-bottom))}
+ .tf-price-range input{font-size:16px}
+}
+.luna-card .luna-availability{color:#75553f;font-size:11px}
+@media(max-width:760px){
+ .tf-piece-dialog .tf-purchase-sticky{position:fixed;bottom:0;left:0;right:0;padding:9px 16px calc(9px + env(safe-area-inset-bottom));background:#fff;z-index:7;border-top:1px solid #ecdce2}
+ .tf-piece-dialog .product-modal-content{padding-bottom:calc(94px + env(safe-area-inset-bottom))}
+}

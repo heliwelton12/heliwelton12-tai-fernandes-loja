@@ -61,8 +61,8 @@ export default function PieceAssistant({product,store,payments,phone,products,on
            <p className="lia-mine">{q}</p>
            <p>{text}
            {contact&&phone&&<a target="_blank" rel="noopener noreferrer" href={'https://wa.me/'+phone+'?text='+encodeURIComponent('Olá! '+(product?'Tenho uma dúvida sobre '+product.name+'. ':'')+q)}>Falar com a equipe no WhatsApp ↗</a>}</p>
-           {cards?.map(({p,photo,chosen,detail})=><button key={p.id} type="button" className="luna-card" onClick={()=>{box.current.close();onOpen(p,filters?.size,chosen)}}>
-             {photo&&<img alt="" src={photo} loading="lazy"/>}<span><small className="luna-card-category">{p.category}</small><b>{p.name}</b>{detail&&<small>{detail}</small>}{!p.sizes?.length&&<small>Tamanho a confirmar</small>}<strong>{money(p.price)} · Ver peça →</strong></span>
+           {cards?.map(({p,photo,chosen,chosenSize,availability,detail})=><button key={p.id} type="button" className="luna-card" onClick={()=>{box.current.close();onOpen(p,chosenSize||filters?.size,chosen)}}>
+             {photo&&<img alt="" src={photo} loading="lazy"/>}<span><small className="luna-card-category">{p.category}</small><b>{p.name}</b>{detail&&<small>{detail}</small>}{!p.sizes?.length&&<small>Tamanho a confirmar</small>}{availability&&<small className="luna-availability">{availability}</small>}<strong>{money(p.price)} · Ver peça →</strong></span>
            </button>)}
            {category&&onCategory&&<button type="button" className="luna-category-link" onClick={()=>{box.current.close();onCategory(category)}}>Ver toda a categoria {category} →</button>}
          </div>)}

@@ -3,6 +3,7 @@ import {initialLink} from './lib/photoColors'
 import {normalizeSearch} from './lib/catalogFilters'
 import {lunaStatus} from './lib/lunaCloud'
 import {money} from './lib/luna'
+import {productIssues} from './lib/adminOperations'
 
 function row(p) {
   const variants=(p.variants||[]).filter(v=>v.active!==false)
@@ -30,6 +31,7 @@ export default function AdminOverview({products,edit,create,duplicate,remove,bus
   ['sold_out','Esgotados',r=>r.p.status==='sold_out'],
   ['hidden','Ocultos',r=>r.p.status==='hidden'],
   ['photos','Fotos pendentes',r=>!r.photo||r.missing.length>0],
+  ['incomplete','Cadastros incompletos',r=>productIssues(r.p).length>0],
   ['demo','Demonstração',r=>r.p.is_demo]
  ]
  const words=normalizeSearch(term).split(/\s+/)

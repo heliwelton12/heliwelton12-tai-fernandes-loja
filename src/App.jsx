@@ -4,12 +4,15 @@ import { photoColor, photoIndex, photoLabel } from './lib/photoColors.js'
 import ZoomPhoto from "./ZoomPhoto"
 import { displaySizes } from './lib/catalogFilters'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useCatalogProducts } from './lib/catalogBackend'
+import { availableVariants, selectionStock, resolveSelection, stockLabel, validateLine, validateCart, variantKey } from './lib/inventory.js'
+import { isPreviewHost, readPreview, savePreview } from './lib/previewMode.js'
+import SizeGuide from './SizeGuide'
+import { useCatalogProducts, fetchCatalogProducts } from './lib/catalogBackend'
 import CatalogControls from './CatalogControls'
 import { CampaignCarousel } from './HomeCarousels'
 import ShopMenu from './ShopMenu'
 import ProductPhoto from './ProductPhoto'
-import { DEFAULT_CATALOG_FILTERS, filterCatalog, hasCatalogFilters, normalizeSearch, getInitialSelection } from './lib/catalogFilters'
+import { DEFAULT_CATALOG_FILTERS, filterCatalog, hasCatalogFilters, normalizeSearch, getInitialSelection, isSoldOut } from './lib/catalogFilters'
 import {
   supabaseConfigured,
   supabaseRest,
@@ -20,6 +23,8 @@ import {
   useStoreSettings,
 } from './lib/storeSettings'
 
+const previewEnvironment = isPreviewHost()
+const isRecent = p => p.isNew && Date.now()-Date.parse(p.createdAt) < 30*86400000
 const ALL_PRODUCTS_CATEGORY = 'Todos os produtos'
 
 const SHOW_DEMO_PRODUCTS =
@@ -407,6 +412,8 @@ function App() {
   const [changeFor, setChangeFor] = useState('')
   const [orderNotes, setOrderNotes] = useState('')
   const [checkoutError, setCheckoutError] = useState('')
+  const [checkoutBusy,setCheckoutBusy]=useState(false)
+  const [previewOrderDone,setPreviewOrderDone]=useState(false)
   const [activeCategory, setActiveCategory] = useState(null)
   const [headerCompact, setHeaderCompact] = useState(false)
   const [adultGateOpen, setAdultGateOpen] = useState(false)
@@ -571,7 +578,7 @@ useEffect(() => {
       ? catalogProducts
       : catalogProducts.filter((product) => !product.demo)
 
-    return source.filter((product) => visibleCategoryNames.has(product.category))
+    return source.filter((product) => product.status!=='hidden' && visibleCategoryNames.has(product.category))
   }, [catalogProducts, visibleCategoryNames])
 
   useEffect(() => {
@@ -626,7 +633,7 @@ useEffect(() => {
   }, [cartOpen, previewProduct])
 
   useEffect(() => {
-    if (!cartOpen || !cart.length) {setCheckoutError('');setCheckoutStep(false)}
+    if (!cartOpen || !cart.length) {setCheckoutError('');setCheckoutStep(false);setPreviewOrderDone(false)}
   }, [cartOpen,cart.length])
 
 
@@ -778,7 +785,7 @@ useEffect(() => {
 
   const newestProducts = useMemo(() => {
     const publicProducts = customerCatalogProducts.filter((product) => product.categorySlug !== 'sex-shop' && product.category !== 'Sex Shop')
-    const markedNew = publicProducts.filter((product) => product.isNew)
+    const markedNew = publicProducts.filter(isRecent)
     const source = markedNew.length ? markedNew : publicProducts
     return [...source].slice(-4).reverse()
   }, [customerCatalogProducts])
@@ -823,7 +830,18 @@ useEffect(() => {
     setMenuOpen(false)
   }
 
-  function navigateToCategory(categoryName) {
+  function setStoreUrl(categoryName,productId,replace=false){
+    const url=new URL(location.href)
+    const category=categories.find(c=>c.name===categoryName)
+    if(categoryName===ALL_PRODUCTS_CATEGORY)url.searchParams.set('categoria','todos')
+    else if(category && category.slug!=='sex-shop')url.searchParams.set('categoria',category.slug)
+    else url.searchParams.delete('categoria')
+    if(productId)url.searchParams.set('peca',productId)
+    else url.searchParams.delete('peca')
+    if(url.href!==location.href)history[replace?'replaceState':'pushState'](null,'',url)
+  }
+  function navigateToCategory(categoryName, updateUrl=true) {
+    if(updateUrl)setStoreUrl(categoryName)
     setActiveCategory(categoryName)
     clearCatalogFilters()
     setQuickBuyId(null)
@@ -958,7 +976,8 @@ useEffect(() => {
     goHome()
   }
 
-  function goHome() {
+  function goHome(updateUrl=true) {
+    if(updateUrl!==false)setStoreUrl(null)
     setActiveCategory(null)
     clearCatalogFilters()
     setQuickBuyId(null)
@@ -1015,7 +1034,7 @@ useEffect(() => {
   }
 
   function isProductSoldOut(product) {
-    return product?.status === 'sold_out' || product?.soldOut === true
+    return !!product && isSoldOut(product)
   }
 
   function getProductMedia(product) {
@@ -1101,8 +1120,9 @@ useEffect(() => {
     setSearchOpen(false)
     openPreview(product)
     const variant=product.variants?.find(v=>v.active!==false && (v.stock_quantity==null||Number(v.stock_quantity)>0) && (!size||size===v.size) && (!color||color===v.color))
-    const nextSize=variant?.size || size || product.sizes?.[0]
-    const nextColor=variant?.color || color || product.colors?.[0]
+    const selection=resolveSelection(product,variant?.size||size||product.sizes?.[0],variant?.color||color||product.colors?.[0],color?'color':'size')
+    const nextSize=selection.size
+    const nextColor=selection.color
     if(nextSize)setSelectedSize(nextSize)
     if(nextColor){
       setSelectedColor(nextColor)
@@ -1111,37 +1131,65 @@ useEffect(() => {
     document.querySelector('.tf-piece-dialog')?.scrollTo(0,0)
   }
   useEffect(()=>{
-    const id=new URLSearchParams(location.search).get('peca')
-    if(!id)return
-    const item=customerCatalogProducts.find(p=>p.id===id && p.categorySlug!=='sex-shop')
-    if(item){
-      history.replaceState(null,'',location.pathname)
-      openRecommendation(item)
+    if(catalogLoading)return
+    function restoreURL(){
+      const params=new URLSearchParams(location.search), id=params.get('peca'), cat=params.get('categoria')
+      const name=cat==='todos'?ALL_PRODUCTS_CATEGORY:categories.find(c=>c.slug===cat&&c.slug!=='sex-shop')?.name
+      if(name)setActiveCategory(name)
+      else setActiveCategory(null)
+      const item=id&&customerCatalogProducts.find(p=>p.id===id&&p.categorySlug!=='sex-shop')
+      if(item)openPreview(item,false)
+      else setPreviewProduct(null)
     }
-  },[customerCatalogProducts])
-  function openPreview(product) {
+    restoreURL()
+    window.addEventListener('popstate',restoreURL)
+    return ()=>window.removeEventListener('popstate',restoreURL)
+  },[catalogLoading,customerCatalogProducts,categories])
+  function openPreview(product, updateUrl=true) {
     setQuickBuyId(null)
     setPreviewProduct(product)
     setPreviewQuantity(1)
+    if(updateUrl&&product.categorySlug!=='sex-shop'&&product.category!=='Sex Shop')setStoreUrl(activeCategory,product.id)
     const color = applyInitialSelection(product)
     setPreviewMediaIndex(Math.max(0, photoIndex(product, getProductMedia(product), color)))
   }
-
-  function choosePreviewColor(color, event) {
-    setSelectedColor(color)
-    const index = photoIndex(previewProduct, getProductMedia(previewProduct), color)
-    if (index < 0) return
-    setPreviewMediaIndex(index)
-    const dialog = event.currentTarget.closest('dialog, [role="dialog"]')
-    if (event.detail && dialog && window.matchMedia('(max-width:760px)').matches) {
-      dialog.scrollTo({top: 0, behavior: window.matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth'})
+  function closePreview(){
+    setPreviewProduct(null)
+    setStoreUrl(activeCategory,null,true)
+  }
+  function selectVariant(product,size,color,preferred){
+    const resolved=resolveSelection(product,size,color,preferred)
+    setSelectedSize(resolved.size)
+    setSelectedColor(resolved.color)
+    setPreviewQuantity(1)
+    if(previewProduct?.id===product.id && resolved.color!==selectedColor){
+      const index=photoIndex(product,getProductMedia(product),resolved.color)
+      if(index>=0)setPreviewMediaIndex(index)
     }
+  }
+  function choosePreviewColor(color, event) {
+    selectVariant(previewProduct,selectedSize,color,'color')
+    const index=photoIndex(previewProduct,getProductMedia(previewProduct),color)
+    if(index>=0)setPreviewMediaIndex(index)
+  }
+  function canChoose(product,field,value){
+    if(isProductSoldOut(product))return false
+    const variants=availableVariants(product)
+    return !product.variants?.length ? (field==='size'?getSizeOptions(product):getColorOptions(product)).includes(value) : variants.some(v=>normalizeSearch(v[field])===normalizeSearch(value))
+  }
+  async function sharePiece(product){
+    const url=new URL(location.origin+'/')
+    url.searchParams.set('peca',product.id)
+    if(navigator.share){
+      try{await navigator.share({title:product.name+' | Tai Fernandes',url:url.href});return}catch(error){if(error.name==='AbortError')return}
+    }
+    try{await navigator.clipboard.writeText(url.href);setToast('Link da peça copiado.')}catch{setToast('Copie o link na barra de endereço.')}
   }
 
   function chooseThumbnail(media, index) {
-    setPreviewMediaIndex(index)
     const color = photoColor(previewProduct, media)
-    if (color) setSelectedColor(color)
+    if (color && canChoose(previewProduct,'color',color)) selectVariant(previewProduct,selectedSize,color,'color')
+    setPreviewMediaIndex(index)
   }
 
   function addToCart(product, quantity = 1) {
@@ -1154,9 +1202,13 @@ useEffect(() => {
     const color = hasColorOptions(product) ? (selectedColor || getColorOptions(product)[0] || '') : ''
     const gallery = getProductMedia(product)
     const cartImage = gallery[photoIndex(product, gallery, color)]?.src || product.image
-    const safeQuantity = Math.max(1, Number(quantity) || 1)
+    const safeQuantity = Math.max(1, Math.floor(Number(quantity) || 1))
     const cartKey = `${product.id}-${size || 'sem-tamanho'}-${color || 'sem-cor'}`
 
+    const existingQuantity=cart.find(item=>item.cartKey===cartKey)?.quantity||0
+    const warning=validateLine(product,size,color,existingQuantity+safeQuantity)
+    if(warning){setToast(warning);return}
+    const availability=selectionStock(product,size,color).state
     setCart((current) => {
       const existing = current.find((item) => item.cartKey === cartKey)
 
@@ -1177,6 +1229,7 @@ useEffect(() => {
           selectedSize: size,
           selectedColor: color,
           quantity: safeQuantity,
+          availability,
         },
       ]
     })
@@ -1197,6 +1250,12 @@ useEffect(() => {
   }
 
   function changeQuantity(cartKey, delta) {
+    const item=cart.find(i=>i.cartKey===cartKey)
+    if(delta>0&&item){
+      const p=customerCatalogProducts.find(p=>p.id===item.id)
+      const warning=validateLine(p,item.selectedSize,item.selectedColor,item.quantity+delta)
+      if(warning){setToast(warning);return}
+    }
     setCart((current) =>
       current
         .map((item) =>
@@ -1246,7 +1305,8 @@ useEffect(() => {
     if (checkoutError) setCheckoutError('')
   }
 
-  function finishOrder() {
+  async function finishOrder() {
+    if(checkoutBusy)return
     setCheckoutError('')
     if (!cart.length) {
       showCheckoutError('Sua sacola está vazia.')
@@ -1276,22 +1336,25 @@ useEffect(() => {
       return
     }
 
-    const orderUrl = buildOrderUrl(whatsappNumber, {
-      cart, customerName, customerPhone, fulfillment, address, storeSettings,
-      paymentMethod, needsChange, changeFor, orderNotes,
-    })
-
-    setProfile((current) => ({
-      ...current,
-      name: customerName.trim(),
-      phone: customerPhone.trim(),
-    }))
-
-    window.open(
-      orderUrl,
-      '_blank',
-      'noopener,noreferrer'
-    )
+    setCheckoutBusy(true)
+    try{
+      const current=supabaseConfigured?await fetchCatalogProducts():customerCatalogProducts
+      const check=validateCart(cart,current.filter(p=>visibleCategoryNames.has(p.category)))
+      if(check.error){showCheckoutError(check.error);return}
+      if(check.changed){setCart(check.cart);showCheckoutError('O catálogo foi atualizado. Confira os valores da sacola e continue.');return}
+      // Test checkout never contacts customers or writes the production database.
+      if(previewEnvironment){
+        const previous=readPreview().checkoutTests||[]
+        const test={id:crypto.randomUUID(),created_at:new Date().toISOString(),items:check.cart.map(p=>({product_id:p.id,variant_id:selectionStock(p,p.selectedSize,p.selectedColor).variant?.id||null,name:p.name,size:p.selectedSize,color:p.selectedColor,quantity:p.quantity,price:p.price})),total:check.cart.reduce((sum,p)=>sum+p.quantity*p.price,0)}
+        savePreview({checkoutTests:[test,...previous].slice(0,50)})
+        setPreviewOrderDone(true)
+        return
+      }
+      const orderUrl=buildOrderUrl(whatsappNumber,{cart:check.cart,customerName,customerPhone,fulfillment,address,storeSettings,paymentMethod,needsChange,changeFor,orderNotes})
+      setProfile(current=>({...current,name:customerName.trim(),phone:customerPhone.trim()}))
+      window.location.assign(orderUrl)
+    }catch(error){showCheckoutError('Não consegui verificar a disponibilidade. Tente novamente ou fale com a equipe.')}
+    finally{setCheckoutBusy(false)}
   }
 
   const cartCount = cart.reduce((total, item) => total + item.quantity, 0)
@@ -1302,6 +1365,7 @@ useEffect(() => {
 
   return (
     <div className="site">
+      {previewEnvironment&&<div className="tf-preview-strip">Ambiente de teste · <a href="/admin">Painel de teste</a></div>}
       <PieceAssistant store={storeSettings} payments={paymentOptions} phone={whatsappNumber}
         products={customerCatalogProducts} onOpen={openRecommendation} onCategory={openCategory} launcher={launcher}
         hidden={!!previewProduct || cartOpen || menuOpen || favoritesOpen || accountOpen || adultGateOpen}/>
@@ -1673,7 +1737,7 @@ useEffect(() => {
 
         <section className="new-arrivals-section" id="novidades">
           <div className="tf-section-heading">
-            <h2>{newestProducts.some(product => product.isNew) ? 'Novidades' : 'Destaques da loja'}</h2>
+            <h2>{newestProducts.some(isRecent) ? 'Novidades' : 'Destaques da loja'}</h2>
           </div>
 
           <div className="new-arrivals-grid">
@@ -1728,10 +1792,10 @@ useEffect(() => {
                           <span>Tamanho</span>
                           <select
                             value={selectedSize}
-                            onChange={(event) => setSelectedSize(event.target.value)}
+                            onChange={(event) => selectVariant(product,event.target.value,selectedColor,'size')}
                           >
                             {displaySizes(getSizeOptions(product)).map((size) => (
-                              <option key={size} value={size} disabled={!getSizeOptions(product).includes(size) || isProductSoldOut(product)}>{size}{!getSizeOptions(product).includes(size) || isProductSoldOut(product) ? " — indisponível" : ""}</option>
+                              <option key={size} value={size} disabled={!canChoose(product,'size',size)}>{size}{!canChoose(product,'size',size) ? " — indisponível" : ""}</option>
                             ))}
                           </select>
                         </label>
@@ -1742,10 +1806,10 @@ useEffect(() => {
                           <span>Cor</span>
                           <select
                             value={selectedColor}
-                            onChange={(event) => setSelectedColor(event.target.value)}
+                            onChange={(event) => selectVariant(product,selectedSize,event.target.value,'color')}
                           >
                             {getColorOptions(product).map((color) => (
-                              <option value={color} key={color}>{color}</option>
+                              <option value={color} key={color} disabled={!canChoose(product,'color',color)}>{color}</option>
                             ))}
                           </select>
                         </label>
@@ -1833,8 +1897,8 @@ useEffect(() => {
 
                     {isProductSoldOut(product) ? (
                       <span className="product-badge sold-out-badge">Esgotado</span>
-                    ) : (product.isNew || product.badge) ? (
-                      <span className="product-badge">{product.isNew ? 'Novidade' : product.badge}</span>
+                    ) : (isRecent(product) || product.badge) ? (
+                      <span className="product-badge">{isRecent(product) ? 'Novidade' : product.badge}</span>
                     ) : null}
 
                     <button
@@ -1899,10 +1963,10 @@ useEffect(() => {
                             <span>Tamanho</span>
                             <select
                               value={selectedSize}
-                              onChange={(event) => setSelectedSize(event.target.value)}
+                              onChange={(event) => selectVariant(product,event.target.value,selectedColor,'size')}
                             >
                               {displaySizes(getSizeOptions(product)).map((size) => (
-                              <option key={size} value={size} disabled={!getSizeOptions(product).includes(size) || isProductSoldOut(product)}>{size}{!getSizeOptions(product).includes(size) || isProductSoldOut(product) ? " — indisponível" : ""}</option>
+                              <option key={size} value={size} disabled={!canChoose(product,'size',size)}>{size}{!canChoose(product,'size',size) ? " — indisponível" : ""}</option>
                               ))}
                             </select>
                           </label>
@@ -1913,10 +1977,10 @@ useEffect(() => {
                             <span>Cor</span>
                             <select
                               value={selectedColor}
-                              onChange={(event) => setSelectedColor(event.target.value)}
+                              onChange={(event) => selectVariant(product,selectedSize,event.target.value,'color')}
                             >
                               {getColorOptions(product).map((color) => (
-                                <option value={color} key={color}>{color}</option>
+                                <option value={color} key={color} disabled={!canChoose(product,'color',color)}>{color}</option>
                               ))}
                             </select>
                           </label>
@@ -1998,7 +2062,7 @@ useEffect(() => {
               className="store-toast-action"
               onClick={() => {
                 setToast('')
-                setPreviewProduct(null)
+                closePreview()
                 setCartOpen(true)
               }}
             >
@@ -2444,8 +2508,9 @@ useEffect(() => {
                   <div className="checkout-total" aria-live="polite">
                     <span>Subtotal</span><strong>{formatBRL(cartTotal)}</strong>
                   </div>
-                  {checkoutStep ? <button className="finish-order-button" onClick={finishOrder}>
-                    <Icon name="chat" size={20}/> Finalizar pelo WhatsApp
+                  {previewOrderDone&&<p className="tf-preview-result" role="status">Pedido de teste registrado neste navegador. Nenhuma mensagem foi enviada. Confira em Pedidos no painel de teste.</p>}
+                  {checkoutStep ? <button className="finish-order-button" disabled={checkoutBusy||previewOrderDone} onClick={finishOrder}>
+                    <Icon name="chat" size={20}/> {checkoutBusy?'Conferindo disponibilidade…':previewEnvironment?'Simular pedido':'Finalizar pelo WhatsApp'}
                   </button> : <button className="finish-order-button" onClick={()=>setCheckoutStep(true)}>
                     Continuar pedido →
                   </button>}
@@ -2458,11 +2523,11 @@ useEffect(() => {
 
 
       {previewProduct && (
-        <div className="product-modal-backdrop" onClick={() => setPreviewProduct(null)}>
+        <div className="product-modal-backdrop" onClick={closePreview}>
           <div className="product-modal product-modal-gallery tf-piece-dialog" role="dialog" aria-modal="true" aria-label={`Detalhes de ${previewProduct.name}`} onClick={(event) => event.stopPropagation()}>
             <button
               className="product-modal-close"
-              onClick={() => setPreviewProduct(null)}
+              onClick={closePreview}
               aria-label="Fechar detalhes"
             >
               ×
@@ -2529,6 +2594,7 @@ useEffect(() => {
               </div>
 
               <h2>{previewProduct.name}</h2>
+              <div className="tf-piece-share"><button type="button" onClick={()=>sharePiece(previewProduct)}>Compartilhar peça ↗</button>{previewProduct.categorySlug!=='sex-shop'&&<a target="_blank" rel="noopener noreferrer" href={'https://wa.me/?text='+encodeURIComponent(previewProduct.name+' — '+location.origin+'/?peca='+previewProduct.id)}>WhatsApp</a>}</div>
               <strong className="product-modal-price">{formatBRL(previewProduct.price)}</strong>
               {isProductSoldOut(previewProduct) && (
                 <span className="modal-stock-status">Esgotado no momento</span>
@@ -2547,8 +2613,8 @@ useEffect(() => {
                     <legend>Tamanho</legend>
                     {displaySizes(getSizeOptions(previewProduct)).map(size =>
                       <button type="button" key={size} aria-pressed={selectedSize === size}
-                        disabled={!getSizeOptions(previewProduct).includes(size) || isProductSoldOut(previewProduct)}
-                        onClick={() => setSelectedSize(size)}>{size}</button>
+                        disabled={!canChoose(previewProduct,'size',size)}
+                        onClick={() => selectVariant(previewProduct,size,selectedColor,'size')}>{size}</button>
                     )}
                   </fieldset>
                 )}
@@ -2557,7 +2623,7 @@ useEffect(() => {
                     <legend>Cor</legend>
                     {getColorOptions(previewProduct).map(color =>
                       <button type="button" key={color} aria-pressed={selectedColor === color}
-                        disabled={isProductSoldOut(previewProduct)}
+                        disabled={!canChoose(previewProduct,'color',color)}
                         onClick={event => choosePreviewColor(color, event)}>
                         {selectedColor === color && <span aria-hidden="true">✓ </span>}{color}
                       </button>
@@ -2566,6 +2632,8 @@ useEffect(() => {
                 )}
               </div>
 
+              <p className={'tf-stock-note '+selectionStock(previewProduct,selectedSize,selectedColor).state} role="status">{stockLabel(selectionStock(previewProduct,selectedSize,selectedColor))}</p>
+              <SizeGuide product={previewProduct} phone={whatsappNumber}/>
               <div className="modal-purchase-row">
                 <div className="modal-quantity">
                   <span>Quantidade</span>
@@ -2581,7 +2649,8 @@ useEffect(() => {
                     <button
                       type="button"
                       aria-label="Aumentar quantidade"
-                      onClick={() => setPreviewQuantity((current) => current + 1)}
+                      disabled={selectionStock(previewProduct,selectedSize,selectedColor).max!==null&&previewQuantity>=selectionStock(previewProduct,selectedSize,selectedColor).max || previewQuantity>=99}
+                      onClick={() => setPreviewQuantity((current) => Math.min(99,current + 1))}
                     >
                       +
                     </button>
@@ -2594,10 +2663,10 @@ useEffect(() => {
                 </div>
               </div>
 
-              <button
+              <div className="tf-purchase-sticky"><button
                 className={`modal-add-button ${addedFeedback?.productId === previewProduct.id ? 'is-added' : ''}`}
                 onClick={() => addToCart(previewProduct, previewQuantity)}
-                disabled={isProductSoldOut(previewProduct)}
+                disabled={selectionStock(previewProduct,selectedSize,selectedColor).max===0}
               >
                 <Icon name="bag" size={19} />
                 {isProductSoldOut(previewProduct)
@@ -2605,14 +2674,14 @@ useEffect(() => {
                   : addedFeedback?.productId === previewProduct.id
                     ? '✓ Adicionado'
                     : 'Adicionar à sacola'}
-              </button>
+              </button></div>
               {previewProduct.description && (
-                <details className="tf-piece" key={previewProduct.id}>
+                <details className="tf-piece" key={previewProduct.id} open>
                   <summary>Detalhes da peça</summary>
-                  <p>{previewProduct.description}</p>
+                  <p>{previewProduct.description}</p>{previewProduct.composition&&<p><b>Composição:</b> {previewProduct.composition}</p>}{previewProduct.care&&<p><b>Cuidados:</b> {previewProduct.care}</p>}
                 </details>
               )}
-              <PieceAssistant products={customerCatalogProducts} onOpen={openRecommendation} onCategory={name=>{setPreviewProduct(null);openCategory(name)}} key={"lia-"+previewProduct.id} product={previewProduct} payments={paymentOptions} store={storeSettings} phone={whatsappNumber}/>
+              <PieceAssistant products={customerCatalogProducts} onOpen={openRecommendation} onCategory={name=>{closePreview();openCategory(name)}} key={"lia-"+previewProduct.id} product={previewProduct} payments={paymentOptions} store={storeSettings} phone={whatsappNumber}/>
 
             </div>
           </div>

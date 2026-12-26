@@ -3,6 +3,7 @@ import { displaySizes, getFilterOptions, hasCatalogFilters } from './lib/catalog
 
 export default function CatalogControls({ products, filters, search, setFilters, setSearch, clear, count, category }) {
   const [expanded, setExpanded] = useState(false)
+  const [allColors,setAllColors]=useState(false)
   const { sizes, colors } = getFilterOptions(products)
   const change = (key) => (event) => setFilters((current) => ({ ...current, [key]: event.target.value }))
   const active = hasCatalogFilters(filters, search)
@@ -36,20 +37,30 @@ export default function CatalogControls({ products, filters, search, setFilters,
             </div>
           </fieldset>
         )}
+        <fieldset className="tf-filter-choice-group">
+          <legend>Faixa de preço (R$)</legend>
+          <div className="tf-price-range">
+            <label><span>De</span><input aria-label="Preço mínimo" type="number" min="0" step="0.01" placeholder="0,00" value={filters.minPrice??''} onChange={change('minPrice')}/></label>
+            <label><span>Até</span><input aria-label="Preço máximo" type="number" min="0" step="0.01" placeholder="Sem limite" value={filters.maxPrice??''} onChange={change('maxPrice')}/></label>
+          </div>
+        </fieldset>
         {colors.length > 0 && (
           <fieldset className="tf-filter-choice-group">
             <legend>Cor</legend>
             <div className="tf-filter-choices">
               <button type="button" className={!filters.color ? 'selected' : ''} aria-pressed={!filters.color} onClick={() => setFilters((current) => ({ ...current, color: '' }))}>Todas</button>
-              {colors.map((color) => <button type="button" key={color} className={filters.color === color ? 'selected' : ''} aria-pressed={filters.color === color} onClick={() => setFilters((current) => ({ ...current, color: current.color === color ? '' : color }))}>{color}</button>)}
+              {(allColors?colors:colors.slice(0,8).includes(filters.color)||!filters.color?colors.slice(0,8):[...colors.slice(0,8),filters.color]).map((color) => <button type="button" key={color} className={filters.color === color ? 'selected' : ''} aria-pressed={filters.color === color} onClick={() => setFilters((current) => ({ ...current, color: current.color === color ? '' : color }))}>{color}</button>)}
             </div>
+            {colors.length>8&&<button type="button" className="tf-more-colors" aria-expanded={allColors} onClick={()=>setAllColors(!allColors)}>{allColors?'Ver menos cores':'Ver todas as '+colors.length+' cores'}</button>}
           </fieldset>
         )}
         <label>
           <span>Disponibilidade</span>
           <select value={filters.availability} onChange={change('availability')}>
             <option value="">Todos os produtos</option>
-            <option value="available">Disponíveis</option>
+            <option value="available">Não esgotados</option>
+            <option value="confirmed">Estoque confirmado</option>
+            <option value="unknown">Disponibilidade a confirmar</option>
             <option value="sold_out">Esgotados</option>
           </select>
         </label>

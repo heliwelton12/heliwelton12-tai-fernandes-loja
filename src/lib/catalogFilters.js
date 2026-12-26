@@ -1,7 +1,10 @@
+import {activeVariants, availableVariants, isInventorySoldOut, stockKnown} from './inventory.js'
 export const DEFAULT_CATALOG_FILTERS = Object.freeze({
   size: '',
   color: '',
   availability: '',
+  minPrice: '',
+  maxPrice: '',
   sort: 'recent',
 })
 
@@ -10,11 +13,11 @@ export function normalizeSearch(value) {
 }
 
 export function isSoldOut(product) {
-  return product.status === 'sold_out' || product.soldOut === true
+  return product.status === 'sold_out' || product.soldOut === true || isInventorySoldOut(product)
 }
 
 function variantsOf(product) {
-  return (product.variants || []).filter((variant) => variant.active !== false)
+  return activeVariants(product)
 }
 
 function variantValues(product, field, fallbackField) {
@@ -47,22 +50,27 @@ export function matchesSearch(product, search) {
 }
 
 export function hasCatalogFilters(filters, search = '') {
-  return Boolean(filters.size || filters.color || filters.availability || search.trim())
+  return Boolean(filters.size || filters.color || filters.availability || filters.minPrice !== '' && filters.minPrice != null || filters.maxPrice !== '' && filters.maxPrice != null || search.trim())
 }
 
 export function filterCatalog(products, filters = DEFAULT_CATALOG_FILTERS, search = '') {
   const result = products.filter((product) => {
     if (!matchesSearch(product, search)) return false
+    if (filters.minPrice != null && filters.minPrice !== '' && Number(product.price) < Number(filters.minPrice)) return false
+    if (filters.maxPrice != null && filters.maxPrice !== '' && Number(product.price) > Number(filters.maxPrice)) return false
     if (filters.availability === 'available' && isSoldOut(product)) return false
     if (filters.availability === 'sold_out' && !isSoldOut(product)) return false
+    if (filters.availability === 'confirmed' && (isSoldOut(product)||!availableVariants(product).some(v=>stockKnown(v)&&(!filters.size||v.size===filters.size)&&(!filters.color||normalizeSearch(v.color)===normalizeSearch(filters.color)))))return false
+    if (filters.availability === 'unknown' && (isSoldOut(product)||((product.variants||[]).length>0&&!availableVariants(product).some(v=>!stockKnown(v)&&(!filters.size||v.size===filters.size)&&(!filters.color||normalizeSearch(v.color)===normalizeSearch(filters.color))))))return false
     if (filters.size || filters.color) {
-      const variants = variantsOf(product)
+      const variants = filters.availability==='available'?availableVariants(product):variantsOf(product)
       if (variants.length) {
         return variants.some((variant) =>
           (!filters.size || variant.size === filters.size) &&
           (!filters.color || normalizeSearch(variant.color) === normalizeSearch(filters.color))
         )
       }
+      if ((product.variants||[]).length) return false
       return (!filters.size || (product.sizes || []).includes(filters.size)) &&
         (!filters.color || (product.colors || []).some(color=>normalizeSearch(color)===normalizeSearch(filters.color)))
     }
@@ -85,7 +93,7 @@ export function getSecondaryPhoto(product) {
 }
 
 export function getInitialSelection(product, filters = DEFAULT_CATALOG_FILTERS) {
-  const variants = variantsOf(product)
+  const variants = availableVariants(product)
   if (variants.length) {
     const choice = variants.find((variant) =>
       (!filters.size || variant.size === filters.size) &&

@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { editorialDescription } from './editorialDescriptions.js'
+import { overlayPreviewProducts } from './previewMode.js'
 import { presentCatalogProduct } from './catalogNames.js'
 import {
   supabaseConfigured,
@@ -34,15 +36,17 @@ function mapProduct(row) {
     .filter((item) => item.type === 'video')
     .map((item) => item.src)
 
-  const variants = (row.variants || []).filter(
-    (variant) => variant.active !== false
-  )
+  const variants = row.variants || []
+  const active = variants.filter(v=>v.active!==false)
 
   return {
     id: row.id,
     slug: row.slug,
     name: row.name,
-    description: row.description || '',
+    description: editorialDescription(row.id,row.description),
+    composition: row.composition||'',
+    care: row.care_instructions||'',
+    sizeGuide: row.size_guide||'',
     category: row.category?.name || 'Outros',
     categorySlug: row.category?.slug || '',
     price: Number(row.price || 0),
@@ -55,8 +59,8 @@ function mapProduct(row) {
     images,
     image: images[0] || '',
     video: videos[0] || '',
-    sizes: unique(variants.map((variant) => variant.size)),
-    colors: unique(variants.map((variant) => variant.color)),
+    sizes: unique(active.map((variant) => variant.size)),
+    colors: unique(active.map((variant) => variant.color)),
     variants,
     createdAt: row.created_at,
   }
@@ -72,6 +76,9 @@ export async function fetchCatalogProducts() {
     'slug',
     'name',
     'description',
+    'composition',
+    'care_instructions',
+    'size_guide',
     'price',
     'status',
     'is_new',
@@ -88,16 +95,19 @@ export async function fetchCatalogProducts() {
     order: 'created_at.asc',
   })
 
-  let data
-  try {
-    data = await supabaseRest(`products?${params}`)
-  } catch (error) {
-    if (!/photo_color|photo_view/.test(error.message)) throw error
-    params.set('select',select.replace(',photo_color,photo_view',''))
-    data = await supabaseRest(`products?${params}`)
+  let data, fields=select
+  for(let attempt=0;attempt<3;attempt++){
+    try { data=await supabaseRest(`products?${params}`); break }
+    catch(error){
+      const nextFields=fields
+        .replace(/,(composition|care_instructions|size_guide)/g, '')
+        .replace(',photo_color,photo_view', /photo_color|photo_view/.test(error.message)?'':',photo_color,photo_view')
+      if(nextFields===fields||attempt===2)throw error
+      fields=nextFields;params.set('select',fields)
+    }
   }
-
-  return (data || []).map(mapProduct).map(presentCatalogProduct)
+  const mapped=(data||[]).map(mapProduct).map(presentCatalogProduct)
+  return overlayPreviewProducts(mapped)
 }
 
 export function useCatalogProducts(fallbackProducts) {

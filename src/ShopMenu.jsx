@@ -17,13 +17,14 @@ export default function ShopMenu({categories,products,mobile=false,active,onSele
    const items=name===all?safe:safe.filter(p=>p.category===name)
    const {colors,sizes}=getFilterOptions(items.filter(p=>!isSoldOut(p)))
    return <div className="tf-fly" id={(mobile?'m-':'d-')+name.replaceAll(' ','-')}>
+    {mobile&&<button className="tf-viewall" onClick={()=>select(name)}>{name===all?'Ver catálogo completo':'Ver tudo em '+name} →</button>}
     {items.length ? <>
       <div><strong>Peças em destaque</strong>{items.slice(-4).reverse().map(p=><button key={p.id} onClick={()=>{close();onDetails(p)}}>{p.name}</button>)}</div>
 
-      {!!colors.length && <div><strong>Cores</strong>{colors.map(color=><button key={color} onClick={()=>select(name,{color})}>{color}</button>)}</div>}
+      {!!colors.length && <div><strong>Cores</strong>{(mobile?colors.slice(0,6):colors.slice(0,12)).map(color=><button key={color} onClick={()=>select(name,{color})}>{color}</button>)}</div>}
     </> : <div><strong>Outras categorias</strong>{regular.filter(c=>safe.some(p=>p.category===c.name)).map(c=><button key={c.name} onClick={()=>select(c.name)}>{c.name}</button>)}</div>}
     <div className="tf-menu-sizes"><strong>Tamanhos</strong>{displaySizes(sizes).map(size=><button disabled={!sizes.includes(size)} title={sizes.includes(size)?undefined:"Indisponível"} key={size} onClick={()=>select(name,{size})}>{size}</button>)}</div>
-    <button className="tf-viewall" onClick={()=>select(name)}>{name===all?'Ver catálogo completo':'Ver tudo em '+name} →</button>
+    {!mobile&&<button className="tf-viewall" onClick={()=>select(name)}>{name===all?'Ver catálogo completo':'Ver tudo em '+name} →</button>}
    </div>
  }
  return <div className={mobile?'tf-mobile-links':'nav-row desktop-only tf-navigation'} onMouseLeave={mobile?undefined:close} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))close()}}>
