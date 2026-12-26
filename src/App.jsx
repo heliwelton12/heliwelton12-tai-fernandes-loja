@@ -2490,7 +2490,7 @@ useEffect(() => {
                 )}
               </div>
 
-              {getProductMedia(previewProduct).length > 0 && (
+              {getProductMedia(previewProduct).length > 1 && (
                 <div className="product-gallery-thumbs">
                   {getProductMedia(previewProduct).map((media, index) => (
                     <button
