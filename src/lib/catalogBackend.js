@@ -19,6 +19,8 @@ function mapProduct(row) {
     id: item.id,
     type: item.media_type,
     src: item.url,
+    color: item.photo_color,
+    view: item.photo_view,
     storagePath: item.storage_path,
     isCover: item.is_cover,
   }))
@@ -76,7 +78,7 @@ export async function fetchCatalogProducts() {
     'audience',
     'created_at',
     'category:categories!products_category_id_fkey(name,slug)',
-    'media:product_media(id,media_type,url,storage_path,is_cover,sort_order)',
+    'media:product_media(id,media_type,url,storage_path,is_cover,sort_order,photo_color,photo_view)',
     'variants:product_variants(id,size,color,stock_quantity,active)',
   ].join(',')
 
@@ -85,9 +87,14 @@ export async function fetchCatalogProducts() {
     order: 'created_at.asc',
   })
 
-  const data = await supabaseRest(
-    `products?${params.toString()}`
-  )
+  let data
+  try {
+    data = await supabaseRest(`products?${params}`)
+  } catch (error) {
+    if (!/photo_color|photo_view/.test(error.message)) throw error
+    params.set('select',select.replace(',photo_color,photo_view',''))
+    data = await supabaseRest(`products?${params}`)
+  }
 
   return (data || []).map(mapProduct)
 }

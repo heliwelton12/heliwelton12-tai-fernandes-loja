@@ -75,6 +75,11 @@ export function filterCatalog(products, filters = DEFAULT_CATALOG_FILTERS, searc
 }
 
 export function getSecondaryPhoto(product) {
+  const cover = product.media?.find(item => item.src === product.image)
+  if (cover?.color) {
+    const other = product.media.filter(item=>item.type === "image" && item.color === cover.color && item.src !== product.image)
+    return other.find(item=>item.view === (cover.view === "back" ? "front" : "back"))?.src || other[0]?.src || ""
+  }
   const photos = (product.media || []).filter((media) => media.type === 'image').map((media) => media.src)
   return [...photos, ...(product.images || [])].find((src) => src && src !== product.image) || ''
 }
@@ -94,4 +99,8 @@ export function getInitialSelection(product, filters = DEFAULT_CATALOG_FILTERS) 
     size: sizes.includes(filters.size) ? filters.size : sizes[0] || '',
     color: colors.includes(filters.color) ? filters.color : colors[0] || '',
   }
+}
+
+export function displaySizes(sizes) {
+  return [...new Set(['PP','P','M','G','GG', ...sizes])]
 }

@@ -1,6 +1,12 @@
+import PieceAssistant from "./PieceAssistant"
+import { photoColor, photoIndex, photoLabel } from './lib/photoColors.js'
+import ZoomPhoto from "./ZoomPhoto"
+import { displaySizes } from './lib/catalogFilters'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useCatalogProducts } from './lib/catalogBackend'
 import CatalogControls from './CatalogControls'
+import { CampaignCarousel } from './HomeCarousels'
+import ShopMenu from './ShopMenu'
 import ProductPhoto from './ProductPhoto'
 import { DEFAULT_CATALOG_FILTERS, filterCatalog, hasCatalogFilters, normalizeSearch, getInitialSelection } from './lib/catalogFilters'
 import {
@@ -12,6 +18,8 @@ import {
   normalizeWhatsapp,
   useStoreSettings,
 } from './lib/storeSettings'
+
+const ALL_PRODUCTS_CATEGORY = 'Todos os produtos'
 
 const SHOW_DEMO_PRODUCTS =
   import.meta.env.DEV || import.meta.env.VITE_SHOW_DEMO_PRODUCTS === 'true'
@@ -376,6 +384,13 @@ function App() {
       return []
     }
   })
+  const [checkoutStep, setCheckoutStep] = useState(false)
+  const launcher = useRef(null)
+  const lunaAccess = <button type="button" className="luna-access" onClick={()=>launcher.current?.click()}>Fale com a Luna</button>
+  const drawerRef = useRef(null)
+  useEffect(()=>{
+    if(drawerRef.current) drawerRef.current.scrollTop = 0
+  },[checkoutStep])
   const [cartOpen, setCartOpen] = useState(false)
   const [customerName, setCustomerName] = useState('')
   const [customerPhone, setCustomerPhone] = useState('')
@@ -405,9 +420,7 @@ function App() {
   const [categories, setCategories] = useState(() =>
     supabaseConfigured ? [] : DEFAULT_CATEGORIES
   )
-  const categoryTrackRef = useRef(null)
-  const categoryAutoDirectionRef = useRef(1)
-const categoryAutoPauseUntilRef = useRef(0)
+
 
 
   const {
@@ -613,8 +626,8 @@ useEffect(() => {
   }, [cartOpen, previewProduct])
 
   useEffect(() => {
-    if (!cartOpen) setCheckoutError('')
-  }, [cartOpen])
+    if (!cartOpen || !cart.length) {setCheckoutError('');setCheckoutStep(false)}
+  }, [cartOpen,cart.length])
 
 
   useEffect(() => {
@@ -742,7 +755,11 @@ useEffect(() => {
 
   const categoryCatalog = useMemo(() => {
     let products = customerCatalogProducts
-    if (activeCategory) products = products.filter((product) => product.category === activeCategory)
+    if (activeCategory === ALL_PRODUCTS_CATEGORY) {
+      products = products.filter((product) => product.categorySlug !== 'sex-shop' && product.category !== 'Sex Shop')
+    } else if (activeCategory) {
+      products = products.filter((product) => product.category === activeCategory)
+    }
     if (activeCategorySlug === 'pijamas' && pajamaAudience !== 'Todos') {
       products = products.filter((product) => product.audience === pajamaAudience)
     }
@@ -811,9 +828,31 @@ useEffect(() => {
     setQuickBuyId(null)
     setPajamaAudience('Todos')
     setMenuOpen(false)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    window.scrollTo({ top: 0, behavior: 'instant' })
   }
 
+  function selectMenuCategory(name, filter) {
+    if (name === ALL_PRODUCTS_CATEGORY) openAllProducts()
+    else openCategory(name)
+    if (filter) setCatalogFilters({...DEFAULT_CATALOG_FILTERS,...filter})
+  }
+
+  function openAllProducts() {
+    navigateToCategory(ALL_PRODUCTS_CATEGORY)
+  }
+
+  function openNewArrivals() {
+    if (activeCategory) {
+      goHome()
+      window.setTimeout(() => scrollToSection('novidades'), 100)
+    } else {
+      scrollToSection('novidades')
+    }
+  }
+
+  const categoryTrackRef = useRef(null)
+  const categoryAutoDirectionRef = useRef(1)
+  const categoryAutoPauseUntilRef = useRef(0)
 function pauseCategoryAutoplay(ms = 5000) {
   categoryAutoPauseUntilRef.current = Date.now() + ms
 }
@@ -924,7 +963,7 @@ useEffect(() => {
     setQuickBuyId(null)
     setPajamaAudience('Todos')
     setMenuOpen(false)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    window.scrollTo({ top: 0, behavior: 'instant' })
   }
 
   function selectSearchProduct(product) {
@@ -1036,10 +1075,11 @@ useEffect(() => {
   }
 
   function applyInitialSelection(product) {
-    const matchingCategory = activeCategory === product.category
+    const matchingCategory = activeCategory === product.category || activeCategory === ALL_PRODUCTS_CATEGORY
     const { size, color } = getInitialSelection(product, matchingCategory ? catalogFilters : DEFAULT_CATALOG_FILTERS)
     setSelectedSize(hasSizeOptions(product) ? size : '')
     setSelectedColor(hasColorOptions(product) ? color : '')
+    return color
   }
 
   function openQuickBuy(product) {
@@ -1052,12 +1092,55 @@ useEffect(() => {
     applyInitialSelection(product)
   }
 
+  function openRecommendation(product,size,color) {
+    setCartOpen(false)
+    setMenuOpen(false)
+    setAccountOpen(false)
+    setFavoritesOpen(false)
+    setSearchOpen(false)
+    openPreview(product)
+    const variant=product.variants?.find(v=>v.active!==false && (v.stock_quantity==null||Number(v.stock_quantity)>0) && (!size||size===v.size) && (!color||color===v.color))
+    const nextSize=variant?.size || size || product.sizes?.[0]
+    const nextColor=variant?.color || color || product.colors?.[0]
+    if(nextSize)setSelectedSize(nextSize)
+    if(nextColor){
+      setSelectedColor(nextColor)
+      setPreviewMediaIndex(Math.max(0,photoIndex(product,getProductMedia(product),nextColor)))
+    }
+    document.querySelector('.tf-piece-dialog')?.scrollTo(0,0)
+  }
+  useEffect(()=>{
+    const id=new URLSearchParams(location.search).get('peca')
+    if(!id)return
+    const item=customerCatalogProducts.find(p=>p.id===id && p.categorySlug!=='sex-shop')
+    if(item){
+      history.replaceState(null,'',location.pathname)
+      openRecommendation(item)
+    }
+  },[customerCatalogProducts])
   function openPreview(product) {
     setQuickBuyId(null)
     setPreviewProduct(product)
-    setPreviewMediaIndex(0)
     setPreviewQuantity(1)
-    applyInitialSelection(product)
+    const color = applyInitialSelection(product)
+    setPreviewMediaIndex(Math.max(0, photoIndex(product, getProductMedia(product), color)))
+  }
+
+  function choosePreviewColor(color, event) {
+    setSelectedColor(color)
+    const index = photoIndex(previewProduct, getProductMedia(previewProduct), color)
+    if (index < 0) return
+    setPreviewMediaIndex(index)
+    const dialog = event.currentTarget.closest('dialog, [role="dialog"]')
+    if (event.detail && dialog && window.matchMedia('(max-width:760px)').matches) {
+      dialog.scrollTo({top: 0, behavior: window.matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth'})
+    }
+  }
+
+  function chooseThumbnail(media, index) {
+    setPreviewMediaIndex(index)
+    const color = photoColor(previewProduct, media)
+    if (color) setSelectedColor(color)
   }
 
   function addToCart(product, quantity = 1) {
@@ -1068,6 +1151,8 @@ useEffect(() => {
 
     const size = hasSizeOptions(product) ? (selectedSize || getSizeOptions(product)[0] || '') : ''
     const color = hasColorOptions(product) ? (selectedColor || getColorOptions(product)[0] || '') : ''
+    const gallery = getProductMedia(product)
+    const cartImage = gallery[photoIndex(product, gallery, color)]?.src || product.image
     const safeQuantity = Math.max(1, Number(quantity) || 1)
     const cartKey = `${product.id}-${size || 'sem-tamanho'}-${color || 'sem-cor'}`
 
@@ -1077,7 +1162,7 @@ useEffect(() => {
       if (existing) {
         return current.map((item) =>
           item.cartKey === cartKey
-            ? { ...item, quantity: item.quantity + safeQuantity }
+            ? { ...item, image: cartImage, quantity: item.quantity + safeQuantity }
             : item
         )
       }
@@ -1087,6 +1172,7 @@ useEffect(() => {
         {
           ...product,
           cartKey,
+          image: cartImage,
           selectedSize: size,
           selectedColor: color,
           quantity: safeQuantity,
@@ -1276,12 +1362,15 @@ useEffect(() => {
 
   return (
     <div className="site">
+      <PieceAssistant store={storeSettings} payments={paymentOptions} phone={whatsappNumber}
+        products={customerCatalogProducts} onOpen={openRecommendation} launcher={launcher}
+        hidden={!!previewProduct || cartOpen || menuOpen || favoritesOpen || accountOpen || adultGateOpen}/>
       <header className={`header ${headerCompact ? 'compact' : ''}`}>
         <div className="header-main">
           <button
             className="mobile-menu-button"
             onClick={() => setMenuOpen((prev) => !prev)}
-            aria-label="Abrir menu"
+            aria-expanded={menuOpen} aria-label={menuOpen?"Fechar menu":"Abrir menu"}
           >
             <Icon name="menu" size={26} />
           </button>
@@ -1394,8 +1483,10 @@ useEffect(() => {
   />
 </button>
 
-          <nav className={`mobile-drawer ${menuOpen ? 'open' : ''}`}>
+          <nav inert={!menuOpen} className={`mobile-drawer ${menuOpen ? 'open' : ''}`}>
             <button onClick={goHome}>Início</button>
+                {lunaAccess}
+            {menuOpen && <ShopMenu mobile categories={categories} active={activeCategory} products={customerCatalogProducts} onSelect={selectMenuCategory} onDetails={p=>{setMenuOpen(false);openPreview(p)}} onNews={openNewArrivals}/>}
             {storeAdmin ? (
               <button
                 onClick={() => {
@@ -1413,11 +1504,6 @@ useEffect(() => {
             <button onClick={() => { setFavoritesOpen(true); setMenuOpen(false) }}>
               Favoritos {favorites.length ? `(${favorites.length})` : ''}
             </button>
-            {categories.map((category) => (
-              <button key={category.id || category.name} onClick={() => openCategory(category.name)}>
-                {category.name}
-              </button>
-            ))}
             <a href={instagramUrl} target="_blank" rel="noreferrer">Instagram</a>
             <a
               href={`https://wa.me/${whatsappNumber}?text=${whatsappMessage}`}
@@ -1465,16 +1551,17 @@ useEffect(() => {
               className={`header-action bag-action ${cartPulse ? 'pulse' : ''}`}
               type="button"
               onClick={() => setCartOpen(true)}
-              aria-label={cartCount ? `Abrir sacola (${cartCount} ${cartCount === 1 ? 'item' : 'itens'})` : 'Abrir sacola'}
+              aria-label={`Abrir sacola (${cartCount} ${cartCount === 1 ? "item" : "itens"}), subtotal ${formatBRL(cartTotal)}`}
             >
               <Icon name="bag" size={23} />
-              <small>Sacola</small>
+              <span aria-live="polite">{formatBRL(cartTotal)}</span>
               <b>{cartCount}</b>
             </button>
           </div>
         </div>
 
         <div className="search-wrap mobile-only global-search mobile-global-search">
+          <button className="luna-mobile" type="button" aria-label="Fale com a Luna" onClick={()=>launcher.current?.click()}>☾ Luna</button>
           <Icon name="search" size={20} />
           <input
             type="search"
@@ -1485,7 +1572,7 @@ useEffect(() => {
             }}
             onFocus={() => setSearchOpen(true)}
             onKeyDown={handleHeaderSearchKeyDown}
-            placeholder="O que você está buscando?"
+            placeholder="Buscar peças"
             autoComplete="off"
             aria-label="Buscar produtos e categorias"
           />
@@ -1560,30 +1647,7 @@ useEffect(() => {
           )}
         </div>
 
-        <div className="nav-row desktop-only">
-          <div className="nav-links">
-            {categories.map((category) => (
-              <button
-                key={category.id || category.name}
-                className={activeCategory === category.name ? 'active' : ''}
-                onClick={() => openCategory(category.name)}
-              >
-                {category.name}
-              </button>
-            ))}
-          </div>
-
-          <button className="offers-button" onClick={() => {
-            if (activeCategory) {
-              goHome()
-              setTimeout(() => scrollToSection('novidades'), 180)
-            } else {
-              scrollToSection('novidades')
-            }
-          }}>
-            Novidades
-          </button>
-        </div>
+        <ShopMenu categories={categories} active={activeCategory} products={customerCatalogProducts} onSelect={selectMenuCategory} onDetails={p=>{setMenuOpen(false);openPreview(p)}} onNews={openNewArrivals}/>
       </header>
 
       {catalogLoading && (
@@ -1593,53 +1657,15 @@ useEffect(() => {
       <main>
         {!activeCategory ? (
           <>
-        <section className="hero" id="inicio">
-          <div className="hero-copy">
-            <h1>
-              Vista-se
-              <br />
-              para <span>você.</span>
-            </h1>
-
-            <p className="hero-text">
-              Moda íntima escolhida para unir delicadeza, conforto e confiança em cada detalhe.
-            </p>
-
-            <div className="hero-actions">
-              <button className="button primary" onClick={() => scrollToSection('categorias')}>
-                Ver produtos
-                <Icon name="arrow" size={18} />
-              </button>
-
-              <a
-                className="button secondary"
-                href={`https://wa.me/${whatsappNumber}?text=${whatsappMessage}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Falar no WhatsApp
-              </a>
-            </div>
-
-          </div>
-
-          <div className="hero-visual">
-            <img
-              src="/hero-modelo.webp"
-              alt="Modelo usando lingerie em tons rosé"
-              width="1280"
-              height="720"
-              loading="eager"
-              decoding="async"
-              fetchPriority="high"
-            />
-            <div className="hero-image-shade" />
-          </div>
-        </section>
+        <CampaignCarousel categories={categories} onCategory={openCategory} onAll={openAllProducts}/>
 
         <section className="categories-section" id="categorias">
           <aside className="categories-intro">
-            <h2>Compre por categoria</h2>
+            <p className="eyebrow">NOSSAS CATEGORIAS</p>
+            <h2>Tudo para o seu bem-estar, em um só lugar.</h2>
+            <p className="categories-intro-copy">
+              Explore cada coleção e encontre o que combina com você.
+            </p>
             <div className="categories-intro-hint">
               <span>Deslize para ver mais</span>
               <Icon name="arrow" size={15} />
@@ -1705,12 +1731,9 @@ useEffect(() => {
           </div>
         </section>
 
-
         <section className="new-arrivals-section" id="novidades">
-          <div className="new-arrivals-heading">
-            <div>
-              <h2>Novidades da loja</h2>
-            </div>
+          <div className="tf-section-heading">
+            <h2>{newestProducts.some(product => product.isNew) ? 'Novidades' : 'Destaques da loja'}</h2>
           </div>
 
           <div className="new-arrivals-grid">
@@ -1724,7 +1747,7 @@ useEffect(() => {
                   )}
                   {isProductSoldOut(product) ? (
                     <span className="new-badge sold-out-badge">Esgotado</span>
-                  ) : product.isNew ? <span className="new-badge">Novidade</span> : null}
+                  ) : null}
                   <button
                     type="button"
                     className={`favorite-button ${favorites.includes(product.id) ? 'active' : ''}`}
@@ -1736,8 +1759,9 @@ useEffect(() => {
 
                 <div className="new-arrival-info">
                   <p>{product.category}</p>
-                  <h3>{product.name}</h3>
+                  <h3><button type="button" className="tf-product-title" onClick={() => openPreview(product)}>{product.name}</button></h3>
                   <strong>{formatBRL(product.price)}</strong>
+                  <div className="tf-product-specs">{hasSizeOptions(product) && <span>{getSizeOptions(product).join(' · ')}</span>}{hasColorOptions(product) && <span>{getColorOptions(product).length} {getColorOptions(product).length === 1 ? 'cor' : 'cores'}</span>}</div>
 
                   <div className="new-arrival-actions">
                     <button
@@ -1766,8 +1790,8 @@ useEffect(() => {
                             value={selectedSize}
                             onChange={(event) => setSelectedSize(event.target.value)}
                           >
-                            {getSizeOptions(product).map((size) => (
-                              <option value={size} key={size}>{size}</option>
+                            {displaySizes(getSizeOptions(product)).map((size) => (
+                              <option key={size} value={size} disabled={!getSizeOptions(product).includes(size) || isProductSoldOut(product)}>{size}{!getSizeOptions(product).includes(size) || isProductSoldOut(product) ? " — indisponível" : ""}</option>
                             ))}
                           </select>
                         </label>
@@ -1801,29 +1825,23 @@ useEffect(() => {
           </div>
         </section>
 
-        <section className="story-band">
-          <span className="story-line" />
-          <p>{storeSettings.footer_tagline}</p>
-          <span className="story-line" />
-        </section>
           </>
         ) : (
 
         <section className="category-page">
           <div className="category-page-top">
-            <button className="back-home" onClick={goHome}>
-              ← Voltar para a página inicial
-            </button>
-
+            <nav className="tf-breadcrumb" aria-label="Localização no catálogo">
+              <button className="back-home" onClick={goHome}>Início</button><span aria-hidden="true">/</span><span>{activeCategory}</span>
+            </nav>
             <div className="category-page-heading">
               <h1>{activeCategory}</h1>
-              <p>
-                {activeCategorySlug === 'pijamas'
+              <p>{activeCategory === ALL_PRODUCTS_CATEGORY
+                ? 'Explore nossa seleção de moda íntima e encontre suas peças favoritas.'
+                : activeCategorySlug === 'pijamas'
                   ? 'Escolha entre modelos femininos, masculinos e infantis.'
                   : activeCategorySlug === 'sex-shop'
                     ? 'Produtos selecionados com discrição e atendimento pelo WhatsApp.'
-                    : activeCategoryRecord?.subtitle || 'Confira os produtos disponíveis nesta categoria.'}
-              </p>
+                    : activeCategoryRecord?.subtitle || 'Confira os produtos disponíveis nesta categoria.'}</p>
             </div>
           </div>
 
@@ -1851,7 +1869,9 @@ useEffect(() => {
             </div>
           )}
 
+          <div className="tf-catalog-layout">
           <CatalogControls
+            key={activeCategory}
             products={categoryCatalog}
             filters={catalogFilters}
             search={search}
@@ -1862,6 +1882,8 @@ useEffect(() => {
             category={activeCategory}
           />
 
+          <div className="tf-catalog-results">
+          <div className="tf-result-heading"><span role="status">{productList.length} {productList.length === 1 ? 'produto' : 'produtos'}</span></div>
           {productList.length ? (
             <div className="products-grid category-products-grid">
               {productList.map((product) => (
@@ -1893,12 +1915,13 @@ useEffect(() => {
 
                   <div className="product-info">
                     <p className="product-category">{product.category}</p>
-                    <h3>{product.name}</h3>
+                    <h3><button type="button" className="tf-product-title" onClick={() => openPreview(product)}>{product.name}</button></h3>
 
                     <div className="price-row">
                       <strong>{formatBRL(product.price)}</strong>
                       {product.oldPrice && <del>{formatBRL(product.oldPrice)}</del>}
                     </div>
+                    <div className="tf-product-specs">{hasSizeOptions(product) && <span>{getSizeOptions(product).join(' · ')}</span>}{hasColorOptions(product) && <span>{getColorOptions(product).length} {getColorOptions(product).length === 1 ? 'cor' : 'cores'}</span>}</div>
                     {product.demo && (
                       <small className="demo-product-label">Item fictício para demonstração</small>
                     )}
@@ -1938,8 +1961,8 @@ useEffect(() => {
                               value={selectedSize}
                               onChange={(event) => setSelectedSize(event.target.value)}
                             >
-                              {getSizeOptions(product).map((size) => (
-                                <option value={size} key={size}>{size}</option>
+                              {displaySizes(getSizeOptions(product)).map((size) => (
+                              <option key={size} value={size} disabled={!getSizeOptions(product).includes(size) || isProductSoldOut(product)}>{size}{!getSizeOptions(product).includes(size) || isProductSoldOut(product) ? " — indisponível" : ""}</option>
                               ))}
                             </select>
                           </label>
@@ -1979,8 +2002,6 @@ useEffect(() => {
             </div>
           ) : (
             <div className="category-empty empty-premium">
-              <span className="empty-mark">TF</span>
-              <p className="eyebrow">EM BREVE</p>
               <h2>Novidades chegando em breve</h2>
               <p>Estamos preparando novos produtos para esta categoria.</p>
               <div className="empty-actions">
@@ -1995,6 +2016,8 @@ useEffect(() => {
               </div>
             </div>
           )}
+          </div>
+          </div>
         </section>
 
         )}
@@ -2035,6 +2058,7 @@ useEffect(() => {
               className="store-toast-action"
               onClick={() => {
                 setToast('')
+                setPreviewProduct(null)
                 setCartOpen(true)
               }}
             >
@@ -2062,6 +2086,7 @@ useEffect(() => {
               <div>
                 <p className="eyebrow">SALVOS PARA DEPOIS</p>
                 <h2>Favoritos</h2>
+                {lunaAccess}
               </div>
               <button onClick={() => setFavoritesOpen(false)} aria-label="Fechar favoritos">×</button>
             </div>
@@ -2116,6 +2141,7 @@ useEffect(() => {
               <div>
                 <p className="eyebrow">SEUS DADOS</p>
                 <h2>Meus dados</h2>
+                {lunaAccess}
               </div>
               <button onClick={() => setAccountOpen(false)} aria-label="Fechar minha conta">×</button>
             </div>
@@ -2174,14 +2200,15 @@ useEffect(() => {
 
       {cartOpen && (
         <div className="cart-backdrop" onClick={() => setCartOpen(false)}>
-          <aside className="cart-drawer" role="dialog" aria-modal="true" aria-label="Sacola e finalização do pedido" onClick={(event) => event.stopPropagation()}>
+          <aside ref={drawerRef} className="cart-drawer tf-order" role="dialog" aria-modal="true" aria-label="Sacola e finalização do pedido" onClick={(event) => event.stopPropagation()}>
             <div className="cart-header">
               <div>
-                <p className="eyebrow">SEU PEDIDO</p>
-                <h2>Sacola</h2>
+                {checkoutStep && <button type="button" className="tf-return" onClick={()=>setCheckoutStep(false)}>← Voltar à sacola</button>}
+                <h2>{checkoutStep?'Finalizar pedido':'Minha sacola'}</h2>
+                {lunaAccess}
                 {!!cart.length && (
                   <p className="cart-header-summary">
-                    {cartCount} {cartCount === 1 ? 'item' : 'itens'} · {formatBRL(cartTotal)}
+                    {cartCount} {cartCount === 1 ? 'item' : 'itens'}
                   </p>
                 )}
               </div>
@@ -2203,6 +2230,7 @@ useEffect(() => {
               </div>
             ) : (
               <>
+                {!checkoutStep ? <>
                 <div className="cart-items">
                   {cart.map((item) => (
                     <article className="cart-item" key={item.cartKey}>
@@ -2257,24 +2285,14 @@ useEffect(() => {
                   <button type="button" className="clear-cart-button" onClick={clearCart}>Esvaziar sacola</button>
                 </div>
 
-                <div className="checkout-box">
-                  <div className="checkout-total">
-                    <span>Subtotal</span>
-                    <strong>{formatBRL(cartTotal)}</strong>
-                  </div>
-
+                </> : <div className="checkout-box">
+                  <h3>Seus dados</h3>
                   {checkoutError && (
                     <div className="checkout-error" role="alert">
                       <strong>Confira antes de enviar</strong>
                       <span>{checkoutError}</span>
                     </div>
                   )}
-
-                  <div className="checkout-info-box">
-                    <strong>Antes de enviar</strong>
-                    <span>{storeSettings.delivery_note}</span>
-                    <span>{storeSettings.pickup_note}</span>
-                  </div>
 
                   <label className="checkout-field">
                     <span>Seu nome</span>
@@ -2384,6 +2402,7 @@ useEffect(() => {
                     </div>
                   </div>
 
+                  <p className="tf-note">{fulfillment==='Entrega'?storeSettings.delivery_note:storeSettings.pickup_note}</p>
                   {fulfillment === 'Entrega' && (
                     <div className="delivery-fields">
                       <label className="checkout-field full">
@@ -2480,24 +2499,16 @@ useEffect(() => {
                     />
                   </label>
 
-                  <div className="checkout-review">
-                    <div>
-                      <span>Itens</span>
-                      <strong>{cartCount}</strong>
-                    </div>
-                    <div>
-                      <span>Pagamento</span>
-                      <strong>{paymentMethod}</strong>
-                    </div>
-                    <div>
-                      <span>Recebimento</span>
-                      <strong>{fulfillment}</strong>
-                    </div>
+                </div>}
+                <div className="tf-order-footer">
+                  <div className="checkout-total" aria-live="polite">
+                    <span>Subtotal</span><strong>{formatBRL(cartTotal)}</strong>
                   </div>
-
-                  <button className="finish-order-button" onClick={finishOrder}>
-                    Finalizar pelo WhatsApp
-                  </button>
+                  {checkoutStep ? <button className="finish-order-button" onClick={finishOrder}>
+                    <Icon name="chat" size={20}/> Finalizar pelo WhatsApp
+                  </button> : <button className="finish-order-button" onClick={()=>setCheckoutStep(true)}>
+                    Continuar pedido →
+                  </button>}
                 </div>
               </>
             )}
@@ -2508,7 +2519,7 @@ useEffect(() => {
 
       {previewProduct && (
         <div className="product-modal-backdrop" onClick={() => setPreviewProduct(null)}>
-          <div className="product-modal product-modal-gallery" role="dialog" aria-modal="true" aria-label={`Detalhes de ${previewProduct.name}`} onClick={(event) => event.stopPropagation()}>
+          <div className="product-modal product-modal-gallery tf-piece-dialog" role="dialog" aria-modal="true" aria-label={`Detalhes de ${previewProduct.name}`} onClick={(event) => event.stopPropagation()}>
             <button
               className="product-modal-close"
               onClick={() => setPreviewProduct(null)}
@@ -2528,7 +2539,7 @@ useEffect(() => {
                       preload="metadata"
                     />
                   ) : (
-                    <img
+                    <ZoomPhoto key={previewMediaIndex}
                       src={getProductMedia(previewProduct)[previewMediaIndex]?.src}
                       alt={previewProduct.name}
                     />
@@ -2547,8 +2558,9 @@ useEffect(() => {
                       type="button"
                       key={`${previewProduct.id}-media-${index}`}
                       className={previewMediaIndex === index ? 'active' : ''}
-                      onClick={() => setPreviewMediaIndex(index)}
-                      aria-label={media.type === 'video' ? 'Ver vídeo' : `Ver foto ${index + 1}`}
+                      onClick={() => chooseThumbnail(media, index)}
+                      aria-current={previewMediaIndex === index ? "true" : undefined}
+                      aria-label={photoLabel(previewProduct,media,index)} title={photoLabel(previewProduct,media,index)}
                     >
                       {media.type === 'video' ? (
                         <span className="video-thumb">
@@ -2587,45 +2599,30 @@ useEffect(() => {
                 </div>
               )}
 
-              <p className="product-modal-description">
-                {previewProduct.description || (
-                  hasSizeOptions(previewProduct) || hasColorOptions(previewProduct)
-                    ? 'Escolha as opções disponíveis, defina a quantidade e adicione à sacola.'
-                    : 'Defina a quantidade e adicione à sacola.'
+              <div className="tf-choices">
+                {hasSizeOptions(previewProduct) && (
+                  <fieldset>
+                    <legend>Tamanho</legend>
+                    {displaySizes(getSizeOptions(previewProduct)).map(size =>
+                      <button type="button" key={size} aria-pressed={selectedSize === size}
+                        disabled={!getSizeOptions(previewProduct).includes(size) || isProductSoldOut(previewProduct)}
+                        onClick={() => setSelectedSize(size)}>{size}</button>
+                    )}
+                  </fieldset>
                 )}
-              </p>
-
-              {(hasSizeOptions(previewProduct) || hasColorOptions(previewProduct)) && (
-                <div className="product-modal-options">
-                  {hasSizeOptions(previewProduct) && (
-                    <label>
-                      <span>Tamanho</span>
-                      <select
-                        value={selectedSize}
-                        onChange={(event) => setSelectedSize(event.target.value)}
-                      >
-                        {getSizeOptions(previewProduct).map((size) => (
-                          <option value={size} key={size}>{size}</option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
-
-                  {hasColorOptions(previewProduct) && (
-                    <label>
-                      <span>Cor</span>
-                      <select
-                        value={selectedColor}
-                        onChange={(event) => setSelectedColor(event.target.value)}
-                      >
-                        {getColorOptions(previewProduct).map((color) => (
-                          <option value={color} key={color}>{color}</option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
-                </div>
-              )}
+                {hasColorOptions(previewProduct) && (
+                  <fieldset>
+                    <legend>Cor</legend>
+                    {getColorOptions(previewProduct).map(color =>
+                      <button type="button" key={color} aria-pressed={selectedColor === color}
+                        disabled={isProductSoldOut(previewProduct)}
+                        onClick={event => choosePreviewColor(color, event)}>
+                        {selectedColor === color && <span aria-hidden="true">✓ </span>}{color}
+                      </button>
+                    )}
+                  </fieldset>
+                )}
+              </div>
 
               <div className="modal-purchase-row">
                 <div className="modal-quantity">
@@ -2660,12 +2657,20 @@ useEffect(() => {
                 onClick={() => addToCart(previewProduct, previewQuantity)}
                 disabled={isProductSoldOut(previewProduct)}
               >
+                <Icon name="bag" size={19} />
                 {isProductSoldOut(previewProduct)
                   ? 'Produto esgotado'
                   : addedFeedback?.productId === previewProduct.id
                     ? '✓ Adicionado'
                     : 'Adicionar à sacola'}
               </button>
+              {previewProduct.description && (
+                <details className="tf-piece" key={previewProduct.id}>
+                  <summary>Detalhes da peça</summary>
+                  <p>{previewProduct.description}</p>
+                </details>
+              )}
+              <PieceAssistant products={customerCatalogProducts} onOpen={openRecommendation} key={"lia-"+previewProduct.id} product={previewProduct} payments={paymentOptions} store={storeSettings} phone={whatsappNumber}/>
 
             </div>
           </div>
@@ -2689,14 +2694,6 @@ useEffect(() => {
                 <Icon name="instagram" size={20} />
                 <span>Instagram</span>
               </a>
-              <a
-                href={`https://wa.me/${whatsappNumber}?text=${whatsappMessage}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                <Icon name="chat" size={20} />
-                <span>WhatsApp</span>
-              </a>
             </div>
           </div>
 
@@ -2717,18 +2714,8 @@ useEffect(() => {
 
           <div className="footer-column">
             <h3>Links úteis</h3>
-            <button type="button" onClick={() => setAccountOpen(true)}>Meus dados</button>
             <a href="/privacidade">Política de privacidade</a>
-            <span>Sex Shop · conteúdo 18+</span>
-          </div>
-        </div>
-
-        <div className="footer-payment-row footer-payment-row-simple">
-          <div>
-            <span className="footer-small-title">Formas de pagamento</span>
-            <div className="payment-pills">
-              {paymentOptions.map((method) => <span key={method}>{method}</span>)}
-            </div>
+            <div className="tf-footer-payments"><h3>Formas de pagamento</h3><div className="payment-pills">{paymentOptions.map(method => <span key={method}>{method}</span>)}</div></div>
           </div>
         </div>
 

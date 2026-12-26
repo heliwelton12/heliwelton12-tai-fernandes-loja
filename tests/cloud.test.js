@@ -1,0 +1,20 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {onRequestPost,onRequestGet} from '../functions/api/luna.js'
+import {enhance} from '../src/lib/lunaCloud.js'
+const request=()=>new Request('https://store.test/api/luna',{method:'POST',headers:{Origin:'https://store.test','Content-Type':'application/json'},body:JSON.stringify({q:'Quero uma peça em renda',history:[],options:['Conjunto de renda']})})
+const mock=indices=>({LUNA_FREE_ENABLED:'1',AI:{run:async()=>({choices:[{message:{content:JSON.stringify({texto:'Que tal este conjunto de renda?',indices})}}]})}})
+test('Luna funciona no modo catálogo até a conexão',async()=>{
+ assert.equal((await onRequestGet({env:{}}).json()).configured,false)
+ assert.equal((await onRequestPost({request:request(),env:{}})).status,503)
+})
+test('Luna aceita só referências válidas às opções do catálogo',async()=>{
+ const good=await onRequestPost({request:request(),env:mock([0])})
+ assert.deepEqual((await good.json()).indices,[0])
+ assert.equal((await onRequestPost({request:request(),env:mock([1])})).status,502)
+})
+test('cota esgotada mantém resposta local',async t=>{
+ t.mock.method(globalThis,'fetch',async()=>new Response('',{status:429}))
+ const response={text:'Resposta local'}
+ assert.equal(await enhance({q:'Quero um presente',products:[],messages:[],response}),response)
+})

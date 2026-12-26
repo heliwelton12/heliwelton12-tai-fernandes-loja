@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import AdminOverview from './AdminOverview'
+import PhotoFields from './PhotoFields'
+import {initialLink, linkError} from './lib/photoColors'
+import { useEffect, useState } from 'react'
 import { supabase, supabaseConfigured } from './lib/supabaseClient'
 import { DEFAULT_STORE_SETTINGS, STORE_SETTINGS_FIELDS } from './lib/storeSettings'
 import './admin.css'
@@ -163,15 +166,13 @@ export default function AdminApp() {
   const [categories, setCategories] = useState([])
   const [products, setProducts] = useState([])
   const [form, setForm] = useState(EMPTY_FORM)
+  const [photoSchema, setPhotoSchema] = useState(null)
   const [media, setMedia] = useState([])
   const [files, setFiles] = useState([])
   const [filePreviews, setFilePreviews] = useState([])
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState('')
-  const [filter, setFilter] = useState('Todos')
-  const [catalogSearch, setCatalogSearch] = useState('')
-  const [expandedCategories, setExpandedCategories] = useState({})
-  const [mobileSection, setMobileSection] = useState('editor')
+  const [mobileSection, setMobileSection] = useState('catalog')
   const [storeSettings, setStoreSettings] = useState(DEFAULT_STORE_SETTINGS)
   const [settingsSaving, setSettingsSaving] = useState(false)
   const [settingsMessage, setSettingsMessage] = useState('')
@@ -190,6 +191,19 @@ export default function AdminApp() {
   const [duplicatingProductId, setDuplicatingProductId] = useState('')
   const [catalogMessage, setCatalogMessage] = useState('')
 
+  const [links,setLinks] = useState(new Map())
+  const colorsForPhotos = uniqueList(form.colors)
+  const photoKeys = [...media.filter(item=>item.media_type==='image').map(item=>item.id), ...files.filter(file=>file.type.startsWith('image/'))]
+  const assignments = photoKeys.map(key=>links.get(key))
+  const photoError = linkError(colorsForPhotos, assignments)
+  function linkFields(key) {
+    return <PhotoFields colors={colorsForPhotos} value={links.get(key)}
+      onChange={value=>setLinks(current=>new Map(current).set(key,value))}/>
+  }
+  function linkColumns(key) {
+    const link = links.get(key)
+    return {photo_color:link?.color || null, photo_view:link?.view || 'general'}
+  }
   const editing = Boolean(form.id)
   const selectedFormCategory = categories.find((category) => category.id === form.categoryId)
   const isSexShopForm = selectedFormCategory?.slug === 'sex-shop'
@@ -306,63 +320,9 @@ export default function AdminApp() {
     }
   }, [files])
 
-  const filteredProducts = useMemo(() => {
-    let result = products
-
-    if (filter === 'Demonstração') {
-      result = result.filter((item) => item.is_demo)
-    } else if (filter !== 'Todos') {
-      result = result.filter((item) => item.status === filter)
-    }
-
-    const query = catalogSearch.trim().toLowerCase()
-    if (query) {
-      result = result.filter((item) =>
-        [
-          item.name,
-          item.category?.name,
-          item.description,
-          String(item.price ?? ''),
-        ]
-          .filter(Boolean)
-          .join(' ')
-          .toLowerCase()
-          .includes(query)
-      )
-    }
-
-    return result
-  }, [products, filter, catalogSearch])
-
-  const groupedProducts = useMemo(() => {
-    const categoryOrder = new Map(
-      categories.map((category, index) => [category.name, category.sort_order ?? index])
-    )
-
-    const groups = filteredProducts.reduce((accumulator, product) => {
-      const categoryName = product.category?.name || 'Sem categoria'
-      if (!accumulator[categoryName]) accumulator[categoryName] = []
-      accumulator[categoryName].push(product)
-      return accumulator
-    }, {})
-
-    return Object.entries(groups)
-      .map(([name, items]) => ({
-        name,
-        items,
-        order: categoryOrder.get(name) ?? 999,
-      }))
-      .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name))
-  }, [filteredProducts, categories])
-
-  function toggleCatalogCategory(categoryName) {
-    setExpandedCategories((current) =>
-      current[categoryName] ? {} : { [categoryName]: true }
-    )
-  }
-
   function openMobileSection(section) {
     setMobileSection(section)
+    window.scrollTo(0,0)
 
     if (typeof window !== 'undefined' && window.matchMedia('(max-width: 1050px)').matches) {
       window.requestAnimationFrame(() => {
@@ -809,9 +769,7 @@ export default function AdminApp() {
   }
 
   async function loadProducts() {
-    const { data, error } = await supabase
-      .from('products')
-      .select(`
+    const fields = `
         id,
         slug,
         name,
@@ -832,7 +790,7 @@ export default function AdminApp() {
           url,
           storage_path,
           is_cover,
-          sort_order
+          sort_order, photo_color, photo_view
         ),
         variants:product_variants (
           id,
@@ -841,9 +799,16 @@ export default function AdminApp() {
           stock_quantity,
           active
         )
-      `)
-      .order('created_at', { ascending: false })
-
+      `
+    const query = columns => supabase.from('products').select(columns).order('created_at', { ascending:false })
+    let {data,error} = await query(fields)
+    const missing = /photo_color|photo_view/.test(error?.message || '')
+    if (missing) {
+      const fallback = await query(fields.replace(', photo_color, photo_view',''))
+      data = fallback.data
+      error = fallback.error
+    }
+    setPhotoSchema(!missing && !error)
     if (error) {
       setMessage(`Erro ao carregar produtos: ${error.message}`)
       return
@@ -930,19 +895,20 @@ export default function AdminApp() {
   }
 
   function resetForm() {
+    window.scrollTo(0,0)
     setMobileSection('editor')
     setForm({
       ...EMPTY_FORM,
       categoryId: categories[0]?.id || '',
     })
+    setLinks(new Map())
     setMedia([])
     setFiles([])
     setMessage('')
   }
 
   function editProduct(product) {
-    const categoryName = product.category?.name || 'Sem categoria'
-    setExpandedCategories({ [categoryName]: true })
+    window.scrollTo(0,0)
     setMobileSection('editor')
     const sizes = [...new Set((product.variants || []).map((item) => item.size).filter(Boolean))]
     const colors = [...new Set((product.variants || []).map((item) => item.color).filter(Boolean))]
@@ -961,6 +927,7 @@ export default function AdminApp() {
       colors: colors.join(', '),
     })
 
+    setLinks(new Map((product.media || []).map(item=>[item.id,initialLink({id:product.id,colors},item)])))
     setMedia(
       [...(product.media || [])].sort(
         (a, b) => Number(b.is_cover) - Number(a.is_cover) || a.sort_order - b.sort_order
@@ -1047,6 +1014,7 @@ export default function AdminApp() {
         storage_path: path,
         is_cover: isCover,
         sort_order: media.length + index,
+        ...(mediaType === "image" ? linkColumns(selectedFile) : {}),
       })
 
       if (mediaError) throw mediaError
@@ -1055,6 +1023,8 @@ export default function AdminApp() {
 
   async function saveProduct(event) {
     event.preventDefault()
+    if (!photoSchema) return setMessage('Aplique a migração das fotos no Supabase e recarregue o painel antes de salvar.')
+    if (photoError) return setMessage(photoError)
     if (!form.name.trim() || !form.categoryId || !form.price) {
       setMessage('Preencha nome, categoria e preço.')
       return
@@ -1098,18 +1068,27 @@ export default function AdminApp() {
         productId = data.id
       }
 
-      await syncVariants(productId)
+      const original = products.find(p=>p.id===productId)?.variants || []
+      const unchanged = (field,values) => {
+        const before = new Set(original.map(row=>row[field]).filter(Boolean))
+        return before.size===values.length && values.every(value=>before.has(value))
+      }
+      if (!editing || !unchanged('size',isSexShopForm?[]:uniqueList(form.sizes)) || !unchanged('color',colorsForPhotos)) {
+        await syncVariants(productId)
+      }
+      for (const item of media.filter(item=>item.media_type==='image')) {
+        const fields = linkColumns(item.id)
+        if (fields.photo_color === item.photo_color && fields.photo_view === item.photo_view) continue
+        const {error} = await supabase.from('product_media').update(fields)
+          .eq('product_id',productId).eq('id',item.id).select('id').single()
+        if (error) throw error
+      }
       await uploadFiles(productId)
       await loadProducts()
 
-      const savedCategoryName = categories.find((category) => category.id === form.categoryId)?.name
-      if (savedCategoryName) {
-        setExpandedCategories({ [savedCategoryName]: true })
-      }
-
       resetForm()
       setMobileSection('catalog')
-      setMessage('Produto salvo com sucesso.')
+      setCatalogMessage('Produto salvo com sucesso.')
     } catch (error) {
       console.error(error)
       setMessage(`Não foi possível salvar: ${error.message}`)
@@ -1255,6 +1234,8 @@ export default function AdminApp() {
             product_id: newProductId,
             media_type: item.media_type,
             url: duplicatedUrl,
+            photo_color: item.photo_color,
+            photo_view: item.photo_view,
             storage_path: duplicatedStoragePath,
             is_cover: Boolean(item.is_cover),
             sort_order: item.sort_order ?? index,
@@ -1264,8 +1245,6 @@ export default function AdminApp() {
       }
 
       await loadProducts()
-      const categoryName = product.category?.name || 'Sem categoria'
-      setExpandedCategories({ [categoryName]: true })
       setCatalogMessage(`Cópia criada como Oculta. Revise “${copyName}” e altere o status para Disponível quando estiver pronta.`)
     } catch (error) {
       console.error(error)
@@ -1412,7 +1391,7 @@ export default function AdminApp() {
   }
 
   return (
-    <div className="admin-shell">
+    <div className="admin-shell dashboard">
       <header className="admin-topbar">
         <a className="admin-brand" href="/">
           Tai Fernandes <span>Moda Íntima</span>
@@ -1436,7 +1415,7 @@ export default function AdminApp() {
         <button
           type="button"
           className={mobileSection === 'editor' ? 'active' : ''}
-          onClick={() => openMobileSection('editor')}
+          onClick={() => editing ? openMobileSection('editor') : resetForm()}
         >
           {editing ? 'Editar produto' : 'Cadastrar'}
         </button>
@@ -1458,6 +1437,7 @@ export default function AdminApp() {
       </nav>
 
       <main className="admin-layout">
+        {photoSchema === false && <p className="admin-message" role="status">Cadastro e edição pausados. Confira a conexão e os campos photo_color e photo_view no Supabase antes de salvar.</p>}
         <section className={`admin-editor ${mobileSection !== 'editor' ? 'admin-mobile-section-hidden' : ''}`}>
           <div className="admin-section-heading">
             <div>
@@ -1602,9 +1582,14 @@ export default function AdminApp() {
             <section className="admin-media-section">
               <div>
                 <h2>Fotos e vídeo</h2>
-                <p>Você pode selecionar várias fotos e também vídeos MP4/WebM.</p>
+                <p>Cadastre as cores acima. Em cada foto, escolha a cor e a posição. A frente aparece primeiro na loja.</p>
               </div>
 
+              <div className="tf-matrix" aria-live="polite">
+                {colorsForPhotos.map(color=><span key={color}><b>{color}</b> · {['front','back'].map((view,i)=>
+                  (assignments.some(link=>link?.color===color && link.view===view)?'✓ ':'○ ')+(i?'Costas':'Frente')).join(' · ')}</span>)}
+              </div>
+              {photoError && <p role="alert">{photoError}</p>}
               {(media.length > 0 || filePreviews.length > 0) && (
                 <div className="admin-media-grid">
                   {media.map((item) => (
@@ -1618,6 +1603,7 @@ export default function AdminApp() {
                         {item.is_cover && <span className="admin-cover-badge">Capa</span>}
                       </div>
 
+                      {item.media_type === 'image' && linkFields(item.id)}
                       <div className="admin-media-actions">
                         {item.media_type === 'image' && (
                           <button
@@ -1646,6 +1632,7 @@ export default function AdminApp() {
                         </span>
                       </div>
 
+                      {item.mediaType === 'image' && linkFields(item.file)}
                       <div className="admin-media-actions">
                         <button
                           type="button"
@@ -1707,132 +1694,15 @@ export default function AdminApp() {
               )}
             </section>
 
-            <button className="admin-save admin-save-desktop" type="submit" disabled={saving}>
+            <button className="admin-save admin-save-desktop" type="submit" disabled={saving || !photoSchema}>
               {saving ? 'Salvando…' : editing ? 'Salvar alterações' : 'Cadastrar produto'}
             </button>
           </form>
         </section>
 
-        <section className={`admin-products ${mobileSection !== 'catalog' ? 'admin-mobile-section-hidden' : ''}`}>
-          <div className="admin-section-heading admin-catalog-heading">
-            <div>
-              <p className="admin-kicker">CATÁLOGO</p>
-              <h2>Produtos cadastrados</h2>
-              <span className="admin-catalog-total">
-                {filteredProducts.length} {filteredProducts.length === 1 ? 'produto' : 'produtos'}
-              </span>
-            </div>
-
-            <div className="admin-catalog-controls">
-              <label className="admin-catalog-search">
-                <span>Buscar</span>
-                <input
-                  type="search"
-                  value={catalogSearch}
-                  onChange={(event) => setCatalogSearch(event.target.value)}
-                  placeholder="Nome do produto..."
-                />
-              </label>
-
-              <label className="admin-catalog-filter">
-                <span>Mostrar</span>
-                <select value={filter} onChange={(event) => setFilter(event.target.value)}>
-                  <option>Todos</option>
-                  <option value="available">Disponível</option>
-                  <option value="sold_out">Esgotado</option>
-                  <option value="hidden">Oculto</option>
-                  <option>Demonstração</option>
-                </select>
-              </label>
-            </div>
-          </div>
-
-          {catalogMessage && <div className="admin-message">{catalogMessage}</div>}
-
-          {groupedProducts.length ? (
-            <div className="admin-category-groups">
-              {groupedProducts.map((group) => {
-                const expanded = expandedCategories[group.name] === true
-
-                return (
-                  <section className="admin-category-group" key={group.name}>
-                    <button
-                      type="button"
-                      className="admin-category-header"
-                      onClick={() => toggleCatalogCategory(group.name)}
-                      aria-expanded={expanded}
-                    >
-                      <span className="admin-category-title">
-                        <strong>{group.name}</strong>
-                        <small>
-                          {group.items.length} {group.items.length === 1 ? 'produto' : 'produtos'}
-                        </small>
-                      </span>
-
-                      <span className={`admin-category-chevron ${expanded ? 'open' : ''}`}>
-                        ⌄
-                      </span>
-                    </button>
-
-                    {expanded && (
-                      <div className="admin-product-list">
-                        {group.items.map((product) => {
-                          const cover =
-                            [...(product.media || [])]
-                              .sort((a, b) => Number(b.is_cover) - Number(a.is_cover))
-                              .find((item) => item.media_type === 'image')?.url || ''
-
-                          return (
-                            <article className="admin-product-card" key={product.id}>
-                              <div className="admin-product-cover">
-                                {cover ? <img src={cover} alt="" /> : <span>Sem foto</span>}
-                              </div>
-
-                              <div className="admin-product-copy">
-                                <div className="admin-product-badges">
-                                  <span className={`status-${product.status}`}>
-                                    {product.status === 'available'
-                                      ? 'Disponível'
-                                      : product.status === 'sold_out'
-                                        ? 'Esgotado'
-                                        : 'Oculto'}
-                                  </span>
-                                  {product.is_new && <span>Novidade</span>}
-                                  {product.is_demo && <span>Demonstração</span>}
-                                </div>
-
-                                <h3>{product.name}</h3>
-                                <strong>{money(product.price)}</strong>
-
-                                <div className="admin-product-actions">
-                                  <button onClick={() => editProduct(product)}>Editar</button>
-                                  <button
-                                    className="duplicate"
-                                    disabled={Boolean(duplicatingProductId)}
-                                    onClick={() => duplicateProduct(product)}
-                                  >
-                                    {duplicatingProductId === product.id ? 'Duplicando…' : 'Duplicar'}
-                                  </button>
-                                  <button className="danger" onClick={() => deleteProduct(product)}>Excluir</button>
-                                </div>
-                              </div>
-                            </article>
-                          )
-                        })}
-                      </div>
-                    )}
-                  </section>
-                )
-              })}
-            </div>
-          ) : (
-            <div className="admin-catalog-empty">
-              <strong>Nenhum produto encontrado.</strong>
-              <span>Tente limpar a busca ou alterar o filtro.</span>
-            </div>
-          )}
-        </section>
-
+        <div hidden={mobileSection!=='catalog'}>
+          <AdminOverview products={products} edit={editProduct} create={resetForm} duplicate={duplicateProduct} remove={deleteProduct} busy={duplicatingProductId} message={catalogMessage||message}/>
+        </div>
         <section className={`admin-settings ${mobileSection !== 'settings' ? 'admin-mobile-section-hidden' : ''}`}>
           <div className="admin-section-heading">
             <div>
@@ -2268,7 +2138,7 @@ export default function AdminApp() {
           <button
             type="submit"
             form="product-admin-form"
-            disabled={saving}
+            disabled={saving || !photoSchema}
           >
             {saving ? 'Salvando…' : editing ? 'Salvar alterações' : 'Cadastrar produto'}
           </button>

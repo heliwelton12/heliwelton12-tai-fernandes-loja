@@ -9,7 +9,7 @@
 .hero-visual img { height: clamp(430px, 40vw, 600px); min-height: 0; object-position: center; }
 .hero-image-shade { background: linear-gradient(90deg, rgba(255,250,251,.13), transparent 26%); }
 .hero-actions { margin-top: 24px; }
-.categories-intro h2 { font-size: clamp(30px, 3.2vw, 45px); }
+
 .new-arrivals-section { padding-top: 48px; }
 .category-page { padding-top: 36px; }
 .category-page-heading { margin-top: 16px; }

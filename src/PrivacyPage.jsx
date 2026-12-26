@@ -14,6 +14,10 @@ function PrivacyPage() {
             durante a navegação e a finalização de pedidos.
           </p>
         </header>
+        <section className="legal-card">
+          <h2>Assistente Luna</h2>
+          <p>Quando a IA está habilitada, a Cloudflare Workers AI processa sua pergunta, até duas trocas recentes e informações públicas das peças para sugerir opções. Evite enviar dados pessoais. O site não inclui automaticamente seus dados de cadastro ou de pagamento. Se o serviço estiver indisponível, a Luna usa as informações do catálogo localmente.</p>
+        </section>
 
         <section className="legal-card">
           <h2>1. Dados salvos neste aparelho</h2>

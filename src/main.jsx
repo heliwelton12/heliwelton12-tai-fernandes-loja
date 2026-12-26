@@ -1,8 +1,10 @@
 import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
+import PublicLuna from './PublicLuna'
 import App from './App.jsx'
 import './styles.css'
 import './store-v2.css'
+import './store-redesign.css'
 
 const AdminApp = lazy(() => import('./AdminApp.jsx'))
 const PrivacyPage = lazy(() => import('./PrivacyPage.jsx'))
@@ -103,6 +105,7 @@ createRoot(document.getElementById('root')).render(
   <StrictMode>
     <Suspense fallback={null}>
       {page}
+      {!isAdminRoute && !isStoreRoute && <PublicLuna/>}
     </Suspense>
   </StrictMode>,
 )
