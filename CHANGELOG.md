@@ -5,7 +5,8 @@
 - Migração pontual para fixar o search_path de dois triggers de atualização, sem modificar dados nem permissões.
 - Limites de inferência por origem e instância, concorrência, tamanho real da requisição e validação de campos. Pausa temporária ou até o reset da cota e retorno ao catálogo com Retry-After.
 - Integração opcional com AI Gateway dedicado para limitar tráfego entre instâncias, sem cache/log de conversas e sem contornar erros do gateway.
-- 36 testes automatizados aprovados; teste real do novo preview e validação da configuração central ainda pendentes.
+- Checkout testado na vitrine; o formatador do link de pedido foi isolado em função pura, preservando o comportamento e permitindo testes sem enviar mensagens. Sacola e perfil fictícios removidos, hashes do estoque intactos.
+- 39 testes automatizados aprovados. A inferência real funcionou no preview da proteção local; validação do gateway central ainda pendente.
 
 ## 26/12/2026 — Luna: integração com Workers AI
 

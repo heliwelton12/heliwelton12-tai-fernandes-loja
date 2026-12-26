@@ -494,3 +494,12 @@ Uma nova versão só deve ser marcada como concluída quando:
 - ✅ Integridade pré/pós-migração: 52 produtos, 102 mídias e 51 variantes, hashes idênticos.
 - ✅ 36 testes automatizados no Node: incluindo limite por origem/instância, concorrência, corpo excessivo, validação de dados, cota diária, gateway opcional com logs/cache desligados e Retry-After no cliente.
 - ⏳ Validar no novo preview o build, a inferência real, o gateway central (requer configuração no painel Cloudflare) e o checkout até a abertura do WhatsApp sem enviar pedido.
+
+### Checkout real no preview (26/12/2026)
+
+- ✅ Camisola Encanto Rosé, GG, Branco, duas unidades (R$ 44): seleção, adição, alteração de quantidade e persistência após reload.
+- ✅ Checkout bloqueou nome ausente, endereço de entrega incompleto e valor para troco ausente. Seletores Pix, Cartão, Dinheiro, Retirada e Entrega disponíveis.
+- ✅ Botão de checkout abriu nova aba do WhatsApp com dados fictícios. O navegador de teste não permitiu observar o protocolo nativo; nenhuma mensagem foi enviada. O formatador real do link foi isolado em função pura, sem modificar o comportamento, e três testes adicionais conferiram o conteúdo, subtotal, endereço, troco e opções de pagamento sem abrir WhatsApp.
+- ✅ Sacola e perfil fictício removidos; produtos, mídias e variações permanecem com hashes idênticos ao baseline.
+- ✅ Preview da proteção local: GET /api/luna confirmou configured/binding/enabled=true e gateway=false; a Luna respondeu pergunta real com IA. A configuração central continua pendente.
+- ✅ 39 testes automatizados aprovados; novo build do refactor de checkout a confirmar no preview.
