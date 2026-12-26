@@ -12,3 +12,10 @@ test('apresenta as opções e o preço do produto aberto',()=>{
  assert.match(answer('Tem G?',{...p,soldOut:true}).text,/esgotada/)
  assert.match(answer('como pagar?',p,{},['Pix']).text,/Pix/)
 })
+
+test('responde sobre retirada e métodos de pagamento na mesma mensagem',()=>{
+ const result=answer('Aceita Pix e cartão? Posso retirar presencialmente?',{}, {pickup_enabled:true,pickup_note:'Retirada combinada pelo WhatsApp.'},['Pix','Cartão','Dinheiro'])
+ assert.match(result.text,/Retirada combinada pelo WhatsApp/)
+ assert.match(result.text,/Pix, Cartão e Dinheiro/)
+ assert.equal(result.contact,true)
+})

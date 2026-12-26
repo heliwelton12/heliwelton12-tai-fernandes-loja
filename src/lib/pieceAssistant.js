@@ -41,7 +41,10 @@ export function answer(question,p,store={},payments=[]) {
   if(/entrega|frete|envio|retirada|retirar|prazo/.test(q)){
     const pickup=/retir/.test(q)
     const note=pickup?store.pickup_enabled&&store.pickup_note:store.delivery_enabled&&(/frete|taxa|valor|quanto custa/.test(q)?store.delivery_fee_note:store.delivery_note)
-    return help(note||'Consulte a equipe para confirmar como receber seu pedido.')
+    const receipt=note||'Consulte a equipe para confirmar como receber seu pedido.'
+    const methods=/pagar|pagamento|pix|cartao|dinheiro|credito|debito/.test(q)&&payments.length
+      ? ' As opções na sacola são '+list(payments)+'.' : ''
+    return help(receipt+methods)
   }
   if(/parcel|desconto|promocao|juros/.test(q)) return help('A equipe pode confirmar as condições de pagamento para esta peça.')
   if(/pagar|pagamento|pix|cartao|dinheiro|credito|debito/.test(q)&&payments.length)

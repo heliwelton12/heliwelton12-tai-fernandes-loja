@@ -17,11 +17,13 @@ Este arquivo diferencia o que já foi validado do que ainda precisa passar pela 
 | API Luna | JSON textual/cercado e objeto estruturado; índices dentro do catálogo | Node, modelo simulado | ✅ |
 | API Luna | Erros de inferência e resposta inválida, modo local e logs sem conteúdo de clientes | Node, modelo simulado | ✅ |
 | Chat Luna | Resposta de esclarecimento sem cartões; preservação do encaminhamento | Node, fetch simulado | ✅ |
-| Regressão | Suíte completa de 26 testes unitários: catálogo, fotos, tamanhos, Luna e assistente de peça | Node | ✅ |
-| Preview Cloudflare | Build e nova inferência real, inclusive pergunta aberta | Cloudflare | ⏳ |
+| Regressão | Suíte completa de 29 testes unitários: catálogo, fotos, tamanhos, Luna e assistente de peça | Node | ✅ |
+| Preview Cloudflare | Build 49dba1d e inferência real: pergunta aberta, recomendação por tamanho/preço e composição desconhecida | Cloudflare | ✅ |
+| Chat Luna | Deduplicação de fatos e combinação de pagamento/retirada após teste manual | Node, modelo simulado | ✅ |
+| Preview Cloudflare | Build do ajuste complementar e novo teste final | Cloudflare | ⏳ |
 | Produção | Publicação somente após validação do preview | Cloudflare | ⏳ |
 
-Comando de teste: `node --test tests/*.test.js` — 26 aprovados, zero falhas. Os testes simulam a Workers AI e não demonstram, por si só, a disponibilidade real do modelo no ambiente da loja.
+Comando de teste: `node --test tests/*.test.js` — 29 aprovados, zero falhas. Os testes simulam a Workers AI e não demonstram, por si só, a disponibilidade real do modelo no ambiente da loja.
 
 ## Testes já realizados
 

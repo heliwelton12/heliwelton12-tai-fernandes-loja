@@ -36,7 +36,10 @@ export default function PieceAssistant({product,store,payments,phone,products,on
    if(!box.current.open)box.current.showModal()
    if(online){
      setPending(q)
-     try { response=await enhance({q,product,products,messages,response,filters}) }
+     try { 
+       response=await enhance({q,product,products,messages,response,filters})
+       if(response.ai!==true)response={...response,ai:false}
+     }
      finally { setPending('') }
    }
    setMessages(prev=>[...prev,{q,...response}])
@@ -64,7 +67,7 @@ export default function PieceAssistant({product,store,payments,phone,products,on
          {pending&&<div role="status" ref={node=>{if(node)node.scrollIntoView({block:'nearest'})}}><p className="lia-mine">{pending}</p><p>Luna está respondendo…</p></div>}
          {options(latest?.next||prompts.filter(q=>!messages.some(m=>m.q===q)))}
        </div>
-       {online&&<small style={{padding:'5px 16px'}}>{latest?.ai===false?'Modo catálogo. ':''}Conversa com IA da Cloudflare. Evite dados pessoais.</small>}
+       {online&&<small style={{padding:'5px 16px'}}>{latest?.ai===false?'Modo catálogo nesta resposta.':'Conversa com IA da Cloudflare.'} Evite dados pessoais.</small>}
        <form onSubmit={e=>{e.preventDefault();if(pending)return;ask(draft);setDraft('')}}>
          <input aria-label="Sua pergunta" value={draft} maxLength={320} autoComplete="off" onChange={e=>setDraft(e.target.value)} placeholder="Escreva sua pergunta…"/>
          <button type="submit" aria-label="Enviar pergunta" disabled={!!pending||!draft.trim()}>↑</button>

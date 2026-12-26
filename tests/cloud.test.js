@@ -81,3 +81,20 @@ test('mantém encaminhamento da loja quando a IA não pede contato',async t=>{
  const result=await enhance({q:'Tem em estoque?',product:{name:'Camisola'},products:[],messages:[],response,filters:{}})
  assert.equal(result.contact,true)
 })
+
+test('não repete fatos de composição que a IA já informou',async t=>{
+ const facts='A descrição não informa se o tecido é de algodão. Posso te encaminhar para a equipe confirmar.'
+ const text='A descrição não informa se o tecido é de algodão. Posso te encaminhar para a equipe confirmar essa informação?'
+ t.mock.method(globalThis,'fetch',async()=>Response.json({text,indices:[],contact:true}))
+ const result=await enhance({q:'É de algodão?',product:{name:'Pijama'},products:[],messages:[],response:{text:facts,contact:true}})
+ assert.equal(result.text,text)
+ assert.equal(result.contact,true)
+})
+test('preserva informações de pagamento junto com retirada se a IA omitir um fato',async t=>{
+ const text='A retirada é combinada pelo WhatsApp.'
+ t.mock.method(globalThis,'fetch',async()=>Response.json({text,indices:[],contact:true}))
+ const response={text:'A retirada é combinada pelo WhatsApp. As opções na sacola são Pix, Cartão e Dinheiro.',contact:true}
+ const result=await enhance({q:'Aceita Pix e cartão? Posso retirar?',products:[],messages:[],response})
+ assert.equal(result.text,text+'\nAs opções na sacola são Pix, Cartão e Dinheiro.')
+ assert.equal(result.contact,true)
+})

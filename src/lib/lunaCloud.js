@@ -7,6 +7,13 @@ export async function lunaStatus(){
   }catch{return false}
 }
 
+// Conserve fatos locais faltantes, mas não repita frases já presentes na IA.
+function combineFacts(text,facts) {
+  const normalize=s=>s.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/\p{Diacritic}/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim()
+  const answer=normalize(text)
+  const missing=(facts.match(/[^.!?\n]+[.!?]?/g)||[]).map(s=>s.trim()).filter(s=>s&&!answer.includes(normalize(s)))
+  return [text,...missing].join('\n')
+}
 const describe=p=>[p.name,p.category,p.price,p.colors?.join(', '),p.sizes?.join(', '),p.description].filter(Boolean).join(' | ')
 export async function enhance({q,product,products,messages,response,filters}){
   if(q==='Nova busca'||response.filters&&!response.cards||/\S+@\S+|(?:\d[ .()+-]*){8,}/.test(q))return response
@@ -26,7 +33,7 @@ export async function enhance({q,product,products,messages,response,filters}){
     if(!text||!Array.isArray(indices)||indices.some(i=>!Number.isInteger(i)||!options[i]))return response
     const cards=indices.map(i=>options[i])
     // Uma resposta válida pode esclarecer uma dúvida sem recomendar peças.
-    const keepFacts=!response.cards && !cards.length && (product || !response.contact) && !response.text.includes('Oi!')
-    return {...response,ai:true,text:keepFacts?text+'\n'+response.text:text,cards,contact:contact===true||!!response.contact}
+    const keepFacts=!response.cards && !cards.length && (product || !response.contact || /pagar|pagamento|pix|cart[aã]o|dinheiro|frete|entrega|retirad|retirar|envio/i.test(q)) && !response.text.includes('Oi!')
+    return {...response,ai:true,text:keepFacts?combineFacts(text,response.text):text,cards,contact:contact===true||!!response.contact}
   }catch{return response}
 }

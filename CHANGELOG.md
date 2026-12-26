@@ -7,7 +7,9 @@
 - O chat deixa de descartar esclarecimentos válidos sem cartões e conserva o encaminhamento de atendimento quando necessário.
 - Adicionados seis testes de regressão à suíte de Luna.
 
-**Status:** 26 testes automatizados aprovados; build de preview e inferência real da Cloudflare ainda devem ser validados antes da publicação em produção.
+- Após os testes no preview, eliminadas repetições literais de fatos, preservados pagamento e retirada na mesma resposta, e sinalizado quando o modo catálogo é utilizado.
+
+**Status:** o primeiro build de preview foi aprovado pela Cloudflare e a inferência real respondeu perguntas abertas e recomendações. Os 29 testes automatizados passaram após o ajuste complementar; novo build e testes finais ainda devem ser confirmados antes da produção.
 
 ## V47.2 — estabilidade da sessão administrativa
 
