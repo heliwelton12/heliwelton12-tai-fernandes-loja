@@ -50,7 +50,7 @@ export default function CatalogControls({ products, filters, search, setFilters,
         </label>
       </div>
       <div className="catalog-v2-result-row">
-        <span role="status" aria-live="polite">{count} {count === 1 ? 'produto' : 'produtos'}{active ? ' encontrados' : ''}</span>
+        <span role="status" aria-live="polite">{count} {count === 1 ? 'produto' : 'produtos'}{active ? (count === 1 ? ' encontrado' : ' encontrados') : ''}</span>
         {(active || filters.sort !== 'recent') && <button type="button" onClick={clear}>Limpar filtros</button>}
       </div>
     </div>
