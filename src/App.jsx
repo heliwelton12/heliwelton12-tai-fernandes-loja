@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useCatalogProducts } from './lib/catalogBackend'
+import CatalogControls from './CatalogControls'
+import ProductPhoto from './ProductPhoto'
+import { DEFAULT_CATALOG_FILTERS, filterCatalog, hasCatalogFilters, normalizeSearch, getInitialSelection } from './lib/catalogFilters'
 import {
   supabaseConfigured,
   supabaseRest,
@@ -340,6 +343,7 @@ function formatBRL(value) {
 function App() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [search, setSearch] = useState('')
+  const [catalogFilters, setCatalogFilters] = useState(DEFAULT_CATALOG_FILTERS)
   const [headerSearch, setHeaderSearch] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
   const [quickBuyId, setQuickBuyId] = useState(null)
@@ -521,7 +525,6 @@ useEffect(() => {
 
   const whatsappNumber = normalizeWhatsapp(storeSettings.whatsapp || DEFAULT_STORE_SETTINGS.whatsapp)
   const instagramUrl = storeSettings.instagram_url || DEFAULT_STORE_SETTINGS.instagram_url
-  const instagramHandle = storeSettings.instagram_handle || DEFAULT_STORE_SETTINGS.instagram_handle || '@tf.modaintima2'
 
   const paymentOptions = useMemo(() => {
     const methods = []
@@ -737,49 +740,47 @@ useEffect(() => {
     'Olá! Vim pelo site da Tai Fernandes e gostaria de saber mais sobre os produtos.'
   )
 
-  const productList = useMemo(() => {
-    let filtered = customerCatalogProducts
-
-    if (activeCategory) {
-      filtered = filtered.filter((product) => product.category === activeCategory)
-    }
-
+  const categoryCatalog = useMemo(() => {
+    let products = customerCatalogProducts
+    if (activeCategory) products = products.filter((product) => product.category === activeCategory)
     if (activeCategorySlug === 'pijamas' && pajamaAudience !== 'Todos') {
-      filtered = filtered.filter((product) => product.audience === pajamaAudience)
+      products = products.filter((product) => product.audience === pajamaAudience)
     }
+    return products
+  }, [activeCategory, activeCategorySlug, pajamaAudience, customerCatalogProducts])
 
-    if (!search.trim()) return filtered
+  const productList = useMemo(
+    () => filterCatalog(categoryCatalog, catalogFilters, search),
+    [categoryCatalog, catalogFilters, search]
+  )
 
-    const query = search.toLowerCase()
-    return filtered.filter(
-      (product) =>
-        product.name.toLowerCase().includes(query) ||
-        product.category.toLowerCase().includes(query)
-    )
-  }, [search, activeCategory, activeCategorySlug, pajamaAudience, customerCatalogProducts])
+  function clearCatalogFilters() {
+    setSearch('')
+    setCatalogFilters(DEFAULT_CATALOG_FILTERS)
+  }
 
   const newestProducts = useMemo(() => {
-    const markedNew = customerCatalogProducts.filter((product) => product.isNew)
-    const source = markedNew.length ? markedNew : customerCatalogProducts
+    const publicProducts = customerCatalogProducts.filter((product) => product.categorySlug !== 'sex-shop' && product.category !== 'Sex Shop')
+    const markedNew = publicProducts.filter((product) => product.isNew)
+    const source = markedNew.length ? markedNew : publicProducts
     return [...source].slice(-4).reverse()
   }, [customerCatalogProducts])
 
   const globalSearchResults = useMemo(() => {
     const source = customerCatalogProducts
-    const query = headerSearch.trim().toLowerCase()
+    const query = normalizeSearch(headerSearch)
 
     if (!query) return []
 
     return source
       .filter((product) => {
-        const searchable = [
+        const searchable = normalizeSearch([
           product.name,
           product.category,
           String(product.price).replace('.', ','),
           formatBRL(product.price),
         ]
-          .join(' ')
-          .toLowerCase()
+          .join(' '))
 
         return searchable.includes(query)
       })
@@ -787,11 +788,11 @@ useEffect(() => {
   }, [headerSearch, customerCatalogProducts])
 
   const matchingCategories = useMemo(() => {
-    const query = headerSearch.trim().toLowerCase()
+    const query = normalizeSearch(headerSearch)
     if (!query) return []
 
     return categories
-      .filter((category) => category.name.toLowerCase().includes(query))
+      .filter((category) => normalizeSearch(category.name).includes(query))
       .slice(0, 3)
   }, [headerSearch, categories])
 
@@ -806,7 +807,8 @@ useEffect(() => {
 
   function navigateToCategory(categoryName) {
     setActiveCategory(categoryName)
-    setSearch('')
+    clearCatalogFilters()
+    setQuickBuyId(null)
     setPajamaAudience('Todos')
     setMenuOpen(false)
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -918,7 +920,8 @@ useEffect(() => {
 
   function goHome() {
     setActiveCategory(null)
-    setSearch('')
+    clearCatalogFilters()
+    setQuickBuyId(null)
     setPajamaAudience('Todos')
     setMenuOpen(false)
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -1032,6 +1035,13 @@ useEffect(() => {
     setToast('Nome e WhatsApp removidos deste aparelho')
   }
 
+  function applyInitialSelection(product) {
+    const matchingCategory = activeCategory === product.category
+    const { size, color } = getInitialSelection(product, matchingCategory ? catalogFilters : DEFAULT_CATALOG_FILTERS)
+    setSelectedSize(hasSizeOptions(product) ? size : '')
+    setSelectedColor(hasColorOptions(product) ? color : '')
+  }
+
   function openQuickBuy(product) {
     if (isProductSoldOut(product)) {
       setToast('Este produto está esgotado no momento.')
@@ -1039,16 +1049,15 @@ useEffect(() => {
     }
 
     setQuickBuyId((current) => (current === product.id ? null : product.id))
-    setSelectedSize(getSizeOptions(product)[0] || '')
-    setSelectedColor(getColorOptions(product)[0] || '')
+    applyInitialSelection(product)
   }
 
   function openPreview(product) {
+    setQuickBuyId(null)
     setPreviewProduct(product)
     setPreviewMediaIndex(0)
     setPreviewQuantity(1)
-    setSelectedSize(getSizeOptions(product)[0] || '')
-    setSelectedColor(getColorOptions(product)[0] || '')
+    applyInitialSelection(product)
   }
 
   function addToCart(product, quantity = 1) {
@@ -1267,21 +1276,6 @@ useEffect(() => {
 
   return (
     <div className="site">
-      <div className="topbar">
-        <div className="topbar-item">
-          <Icon name="chat" size={18} />
-          <span>Pedidos pelo WhatsApp</span>
-        </div>
-        <div className="topbar-item">
-          <Icon name="truck" size={18} />
-          <span>Retirada ou entrega</span>
-        </div>
-        <a className="topbar-item" href={instagramUrl} target="_blank" rel="noreferrer">
-          <Icon name="instagram" size={18} />
-          <span>{instagramHandle}</span>
-        </a>
-      </div>
-
       <header className={`header ${headerCompact ? 'compact' : ''}`}>
         <div className="header-main">
           <button
@@ -1601,8 +1595,6 @@ useEffect(() => {
           <>
         <section className="hero" id="inicio">
           <div className="hero-copy">
-            <p className="eyebrow">TAI FERNANDES · MODA ÍNTIMA</p>
-
             <h1>
               Vista-se
               <br />
@@ -1642,23 +1634,12 @@ useEffect(() => {
               fetchPriority="high"
             />
             <div className="hero-image-shade" />
-            <p className="hero-quote">
-              Beleza
-              <br />
-              em cada
-              <br />
-              detalhe
-            </p>
           </div>
         </section>
 
         <section className="categories-section" id="categorias">
           <aside className="categories-intro">
-            <p className="eyebrow">NOSSAS CATEGORIAS</p>
-            <h2>Tudo para o seu bem-estar, em um só lugar.</h2>
-            <p className="categories-intro-copy">
-              Explore cada coleção e encontre o que combina com você.
-            </p>
+            <h2>Compre por categoria</h2>
             <div className="categories-intro-hint">
               <span>Deslize para ver mais</span>
               <Icon name="arrow" size={15} />
@@ -1728,7 +1709,6 @@ useEffect(() => {
         <section className="new-arrivals-section" id="novidades">
           <div className="new-arrivals-heading">
             <div>
-              <p className="eyebrow">ACABOU DE CHEGAR</p>
               <h2>Novidades da loja</h2>
             </div>
           </div>
@@ -1738,11 +1718,20 @@ useEffect(() => {
               <article className="new-arrival-card" key={`new-${product.id}`}>
                 <div className={`new-arrival-media ${product.image ? 'has-photo' : `tone-${product.tone}`}`}>
                   {product.image ? (
-                    <img src={product.image} alt={product.name} loading="lazy" decoding="async" />
+                    <ProductPhoto product={product} onOpen={() => openPreview(product)} />
                   ) : (
                     <span>{product.category}</span>
                   )}
-                  <span className="new-badge">Novidade</span>
+                  {isProductSoldOut(product) ? (
+                    <span className="new-badge sold-out-badge">Esgotado</span>
+                  ) : product.isNew ? <span className="new-badge">Novidade</span> : null}
+                  <button
+                    type="button"
+                    className={`favorite-button ${favorites.includes(product.id) ? 'active' : ''}`}
+                    aria-label={favorites.includes(product.id) ? 'Remover dos favoritos' : 'Favoritar produto'}
+                    aria-pressed={favorites.includes(product.id)}
+                    onClick={() => toggleFavorite(product.id)}
+                  ><Icon name="heart" size={20} /></button>
                 </div>
 
                 <div className="new-arrival-info">
@@ -1757,7 +1746,7 @@ useEffect(() => {
                     >
                       {isProductSoldOut(product) ? 'Esgotado' : 'Comprar'}
                     </button>
-                    <button onClick={() => openPreview(product)}>Espiar</button>
+                    <button onClick={() => openPreview(product)}>Ver detalhes</button>
                   </div>
 
                   {quickBuyId === product.id && (
@@ -1827,7 +1816,6 @@ useEffect(() => {
             </button>
 
             <div className="category-page-heading">
-              <p className="eyebrow">CATEGORIA</p>
               <h1>{activeCategory}</h1>
               <p>
                 {activeCategorySlug === 'pijamas'
@@ -1848,22 +1836,6 @@ useEffect(() => {
             </div>
           )}
 
-          <div className="category-page-toolbar">
-            <label className="category-search">
-              <Icon name="search" size={19} />
-              <input
-                type="search"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder={`Buscar em ${activeCategory}`}
-              />
-            </label>
-
-            <span className="category-count">
-              {productList.length} {productList.length === 1 ? 'produto' : 'produtos'}
-            </span>
-          </div>
-
           {activeCategorySlug === 'pijamas' && (
             <div className="pajama-subcategories">
               {['Todos', 'Feminino', 'Masculino', 'Infantil'].map((audience) => (
@@ -1871,7 +1843,7 @@ useEffect(() => {
                   type="button"
                   key={audience}
                   className={pajamaAudience === audience ? 'active' : ''}
-                  onClick={() => setPajamaAudience(audience)}
+                  onClick={() => { setPajamaAudience(audience); clearCatalogFilters(); setQuickBuyId(null) }}
                 >
                   {audience}
                 </button>
@@ -1879,30 +1851,34 @@ useEffect(() => {
             </div>
           )}
 
+          <CatalogControls
+            products={categoryCatalog}
+            filters={catalogFilters}
+            search={search}
+            setFilters={setCatalogFilters}
+            setSearch={setSearch}
+            clear={clearCatalogFilters}
+            count={productList.length}
+            category={activeCategory}
+          />
+
           {productList.length ? (
             <div className="products-grid category-products-grid">
               {productList.map((product) => (
                 <article className="product-card" key={product.id}>
                   <div className={`product-media ${product.image ? 'has-photo' : `tone-${product.tone}`}`}>
-                    {product.image && (
-                      <img
-                        src={product.image}
-                        alt={product.name}
-                        className="product-photo"
-                        loading="lazy"
-                        decoding="async"
-                      />
-                    )}
+                    {product.image && <ProductPhoto product={product} onOpen={() => openPreview(product)} />}
 
                     {isProductSoldOut(product) ? (
                       <span className="product-badge sold-out-badge">Esgotado</span>
-                    ) : product.badge ? (
-                      <span className="product-badge">{product.badge}</span>
+                    ) : (product.isNew || product.badge) ? (
+                      <span className="product-badge">{product.isNew ? 'Novidade' : product.badge}</span>
                     ) : null}
 
                     <button
                       className={`favorite-button ${favorites.includes(product.id) ? 'active' : ''}`}
                       aria-label={favorites.includes(product.id) ? 'Remover dos favoritos' : 'Favoritar produto'}
+                      aria-pressed={favorites.includes(product.id)}
                       onClick={() => toggleFavorite(product.id)}
                     >
                       <Icon name="heart" size={20} />
@@ -1941,7 +1917,7 @@ useEffect(() => {
                         className="peek-button"
                         onClick={() => openPreview(product)}
                       >
-                        Espiar
+                        Ver detalhes
                       </button>
                     </div>
 
@@ -1994,6 +1970,12 @@ useEffect(() => {
                   </div>
                 </article>
               ))}
+            </div>
+          ) : hasCatalogFilters(catalogFilters, search) ? (
+            <div className="category-empty catalog-v2-empty">
+              <h2>Nenhum produto encontrado</h2>
+              <p>Experimente outras opções de tamanho, cor ou busca.</p>
+              <button type="button" onClick={clearCatalogFilters}>Limpar filtros</button>
             </div>
           ) : (
             <div className="category-empty empty-premium">
@@ -2106,7 +2088,7 @@ useEffect(() => {
                           setFavoritesOpen(false)
                           openPreview(product)
                         }}>
-                          Espiar
+                          Ver detalhes
                         </button>
                         <button className="favorite-remove" onClick={() => toggleFavorite(product.id)}>
                           Remover
