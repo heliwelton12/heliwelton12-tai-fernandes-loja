@@ -13,7 +13,7 @@ const NotFoundPage = lazy(() => import('./NotFoundPage.jsx'))
 const normalizedPath = window.location.pathname.replace(/\/+$/, '') || '/'
 const isAdminRoute = normalizedPath === '/admin'
 const isPrivacyRoute = normalizedPath === '/privacidade'
-const isStoreRoute = normalizedPath === '/'
+const isStoreRoute = normalizedPath === '/' || (normalizedPath === '/__audit/store' && window.parent !== window)
 
 function setMeta(name, content, attribute = 'name') {
   let element = document.querySelector(`meta[${attribute}="${name}"]`)
