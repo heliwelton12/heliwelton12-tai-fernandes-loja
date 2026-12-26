@@ -799,3 +799,7 @@ body:has(.lia dialog[open]){overflow:hidden}
   height:100%;
   min-height:0;
 }
+
+.lia-log .luna-category-link{display:block;width:100%;padding:12px 8px;margin:4px 0 14px;background:#faf0f4;border:1px solid #ebd5dd;border-radius:9px;color:#92304e;font-size:13px;font-weight:700;text-align:center;min-height:44px}
+.luna-card .luna-card-category{color:#90536a;font-size:10px;text-transform:uppercase;letter-spacing:.09em;margin:0 0 3px}
+.tf-piece-dialog .tf-catalog-note{font-size:13px;color:#76505e;line-height:1.5;margin:6px 0}

@@ -1461,9 +1461,10 @@ export default function AdminApp() {
                 <input
                   value={form.name}
                   onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
-                  placeholder="Ex.: Conjunto Serena"
+                  placeholder="Ex.: Serena, Encanto de Renda"
                   required
                 />
+                <small>Use o nome do modelo. Categoria e cores têm campos próprios.</small>
               </label>
 
               <label className="admin-field">

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { presentCatalogProduct } from './catalogNames.js'
 import {
   supabaseConfigured,
   supabaseRest,
@@ -96,7 +97,7 @@ export async function fetchCatalogProducts() {
     data = await supabaseRest(`products?${params}`)
   }
 
-  return (data || []).map(mapProduct)
+  return (data || []).map(mapProduct).map(presentCatalogProduct)
 }
 
 export function useCatalogProducts(fallbackProducts) {

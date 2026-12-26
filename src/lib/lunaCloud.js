@@ -14,7 +14,7 @@ function combineFacts(text,facts) {
   const missing=(facts.match(/[^.!?\n]+[.!?]?/g)||[]).map(s=>s.trim()).filter(s=>s&&!answer.includes(normalize(s)))
   return [text,...missing].join('\n')
 }
-const describe=p=>[p.name,p.category,p.price,p.colors?.join(', '),p.sizes?.join(', '),p.description].filter(Boolean).join(' | ')
+const describe=p=>[p.name,p.category,p.price,p.colors?.length?'Cores cadastradas: '+p.colors.join(', '):'Cores a confirmar',p.sizes?.length?'Tamanhos cadastrados: '+p.sizes.join(', '):'Tamanho a confirmar',p.description].filter(Boolean).join(' | ')
 // Respect cloud rate-limit windows across all Luna dialogs in this tab.
 let cloudRetryUntil=0
 function rememberRetryAfter(res){
@@ -24,10 +24,10 @@ function rememberRetryAfter(res){
   if(Number.isFinite(delay)&&delay>0)cloudRetryUntil=Math.max(cloudRetryUntil,Date.now()+Math.min(delay,86400000))
 }
 export async function enhance({q,product,products,messages,response,filters}){
-  if(q==='Nova busca'||response.filters&&!response.cards||/\S+@\S+|(?:\d[ .()+-]*){8,}/.test(q))return response
+  if(q==='Nova busca'||response.browse||response.filters&&!response.cards||/\S+@\S+|(?:\d[ .()+-]*){8,}/.test(q))return response
   if(Date.now()<cloudRetryUntil)return response
   const pool=response.cards
-    ? recommend(q,products,filters,!!product,12)?.cards || response.cards
+    ? recommend(q,products,response.filters,!!product,12)?.cards || response.cards
     : product ? [] : recommend('Me ajude a escolher',products,filters,false,12)?.cards || []
   const options=pool.slice(0,12)
   const data={
@@ -40,7 +40,8 @@ export async function enhance({q,product,products,messages,response,filters}){
     if(!res.ok){if(res.status===429||res.status===503)rememberRetryAfter(res);return response}
     const {text,indices,contact}=await res.json()
     if(!text||!Array.isArray(indices)||indices.some(i=>!Number.isInteger(i)||!options[i]))return response
-    const cards=indices.map(i=>options[i])
+    const cards=[...new Set(indices)].map(i=>options[i])
+    if(response.category && response.cards?.length && !cards.length)return response
     // Uma resposta válida pode esclarecer uma dúvida sem recomendar peças.
     const keepFacts=!response.cards && !cards.length && (product || !response.contact || /pagar|pagamento|pix|cart[aã]o|dinheiro|frete|entrega|retirad|retirar|envio/i.test(q)) && !response.text.includes('Oi!')
     return {...response,ai:true,text:keepFacts?combineFacts(text,response.text):text,cards,contact:contact===true||!!response.contact}

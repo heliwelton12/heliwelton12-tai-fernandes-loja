@@ -793,6 +793,7 @@ useEffect(() => {
       .filter((product) => {
         const searchable = normalizeSearch([
           product.name,
+          product.originalName,
           product.category,
           String(product.price).replace('.', ','),
           formatBRL(product.price),
@@ -1302,7 +1303,7 @@ useEffect(() => {
   return (
     <div className="site">
       <PieceAssistant store={storeSettings} payments={paymentOptions} phone={whatsappNumber}
-        products={customerCatalogProducts} onOpen={openRecommendation} launcher={launcher}
+        products={customerCatalogProducts} onOpen={openRecommendation} onCategory={openCategory} launcher={launcher}
         hidden={!!previewProduct || cartOpen || menuOpen || favoritesOpen || accountOpen || adultGateOpen}/>
       <header className={`header ${headerCompact ? 'compact' : ''}`}>
         <div className="header-main">
@@ -2538,6 +2539,8 @@ useEffect(() => {
                 </div>
               )}
 
+              {!hasSizeOptions(previewProduct) && previewProduct.categorySlug !== "sex-shop" && previewProduct.category !== "Sex Shop" && <p className="tf-catalog-note">Tamanho a confirmar com a equipe.</p>}
+              {!hasColorOptions(previewProduct) && <p className="tf-catalog-note">Cores disponíveis a confirmar.</p>}
               <div className="tf-choices">
                 {hasSizeOptions(previewProduct) && (
                   <fieldset>
@@ -2609,7 +2612,7 @@ useEffect(() => {
                   <p>{previewProduct.description}</p>
                 </details>
               )}
-              <PieceAssistant products={customerCatalogProducts} onOpen={openRecommendation} key={"lia-"+previewProduct.id} product={previewProduct} payments={paymentOptions} store={storeSettings} phone={whatsappNumber}/>
+              <PieceAssistant products={customerCatalogProducts} onOpen={openRecommendation} onCategory={name=>{setPreviewProduct(null);openCategory(name)}} key={"lia-"+previewProduct.id} product={previewProduct} payments={paymentOptions} store={storeSettings} phone={whatsappNumber}/>
 
             </div>
           </div>

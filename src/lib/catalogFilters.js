@@ -25,7 +25,7 @@ function variantValues(product, field, fallbackField) {
 }
 
 export function getFilterOptions(products) {
-  const uniqueSorted = (values) => [...new Set(values.filter(Boolean))]
+  const uniqueSorted = (values) => [...new Map(values.filter(Boolean).map(value=>[normalizeSearch(value),value.trim()])).values()]
     .sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }))
   const sizes = uniqueSorted(products.flatMap((product) => variantValues(product, 'size', 'sizes')))
   const usualSizes = ['PP', 'P', 'M', 'G', 'GG', 'XG', 'XGG']
@@ -42,7 +42,7 @@ export function getFilterOptions(products) {
 export function matchesSearch(product, search) {
   const query = normalizeSearch(search)
   if (!query) return true
-  const haystack = normalizeSearch([product.name, product.category, product.description].join(' '))
+  const haystack = normalizeSearch([product.name, product.originalName, product.category, product.description].join(' '))
   return query.split(/\s+/).every((word) => haystack.includes(word))
 }
 
@@ -60,11 +60,11 @@ export function filterCatalog(products, filters = DEFAULT_CATALOG_FILTERS, searc
       if (variants.length) {
         return variants.some((variant) =>
           (!filters.size || variant.size === filters.size) &&
-          (!filters.color || variant.color === filters.color)
+          (!filters.color || normalizeSearch(variant.color) === normalizeSearch(filters.color))
         )
       }
       return (!filters.size || (product.sizes || []).includes(filters.size)) &&
-        (!filters.color || (product.colors || []).includes(filters.color))
+        (!filters.color || (product.colors || []).some(color=>normalizeSearch(color)===normalizeSearch(filters.color)))
     }
     return true
   })
@@ -89,7 +89,7 @@ export function getInitialSelection(product, filters = DEFAULT_CATALOG_FILTERS) 
   if (variants.length) {
     const choice = variants.find((variant) =>
       (!filters.size || variant.size === filters.size) &&
-      (!filters.color || variant.color === filters.color)
+      (!filters.color || normalizeSearch(variant.color) === normalizeSearch(filters.color))
     ) || variants[0]
     return { size: choice.size || '', color: choice.color || '' }
   }
@@ -97,7 +97,7 @@ export function getInitialSelection(product, filters = DEFAULT_CATALOG_FILTERS) 
   const colors = product.colors || []
   return {
     size: sizes.includes(filters.size) ? filters.size : sizes[0] || '',
-    color: colors.includes(filters.color) ? filters.color : colors[0] || '',
+    color: colors.find(color=>normalizeSearch(color)===normalizeSearch(filters.color)&&filters.color) || colors[0] || '',
   }
 }
 

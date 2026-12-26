@@ -52,3 +52,8 @@ test('a compra rápida preserva a variante filtrada quando existe', () => {
   assert.deepEqual(getInitialSelection(products[2], filters({ color: 'Branco' })), { size: 'M', color: 'Branco' })
   assert.deepEqual(getInitialSelection(products[0], filters({ size: 'GG' })), { size: 'M', color: 'Rosa' })
 })
+test('cores iguais com capitalização distinta aparecem uma vez e filtram as duas peças',()=>{
+ const a={id:'a',name:'A',colors:['Rosa e Branco']},b={id:'b',name:'B',colors:['Rosa e branco']}
+ assert.equal(getFilterOptions([a,b]).colors.length,1)
+ assert.equal(filterCatalog([a,b],filters({color:'Rosa e Branco'})).length,2)
+})

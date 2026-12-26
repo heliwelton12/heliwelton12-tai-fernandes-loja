@@ -11,7 +11,7 @@ function Mark(){
  </svg>
 }
 
-export default function PieceAssistant({product,store,payments,phone,products,onOpen,launcher,hidden}){
+export default function PieceAssistant({product,store,payments,phone,products,onOpen,onCategory,launcher,hidden}){
  const box=useRef(null), log=useRef(null), last=useRef(null)
  const [messages,setMessages]=useState([])
  const [draft,setDraft]=useState('')
@@ -26,6 +26,7 @@ export default function PieceAssistant({product,store,payments,phone,products,on
  async function ask(text){
    const q=text.trim()
    if(!q||pending)return
+   if(/^(nova busca|recomeçar|limpar filtros)$/i.test(q)){setMessages([]);setDraft('');return}
    const filters=[...messages].reverse().find(m=>m.filters)?.filters
    let response=recommend(q,products,filters,!!product)
    if(!response){
@@ -56,13 +57,14 @@ export default function PieceAssistant({product,store,payments,phone,products,on
        {product&&<div className="lia-product"><img alt="" src={product.image}/><b>{product.name}</b></div>}
        <div className="lia-log" role="log" ref={log} aria-live="polite">
          <p>Oi! Sou a Luna. {product?'O que você quer saber sobre esta peça?':'Posso te ajudar a escolher. Para qual ocasião você procura uma peça?'}</p>
-         {messages.map(({q,text,contact,cards,filters},i)=><div key={i} ref={i===messages.length-1?last:null}>
+         {messages.map(({q,text,contact,cards,filters,category},i)=><div key={i} ref={i===messages.length-1?last:null}>
            <p className="lia-mine">{q}</p>
            <p>{text}
            {contact&&phone&&<a target="_blank" rel="noopener noreferrer" href={'https://wa.me/'+phone+'?text='+encodeURIComponent('Olá! '+(product?'Tenho uma dúvida sobre '+product.name+'. ':'')+q)}>Falar com a equipe no WhatsApp ↗</a>}</p>
            {cards?.map(({p,photo,chosen,detail})=><button key={p.id} type="button" className="luna-card" onClick={()=>{box.current.close();onOpen(p,filters?.size,chosen)}}>
-             {photo&&<img alt="" src={photo}/>}<span><b>{p.name}</b>{detail&&<small>{detail}</small>}<strong>{money(p.price)} · Ver peça →</strong></span>
+             {photo&&<img alt="" src={photo} loading="lazy"/>}<span><small className="luna-card-category">{p.category}</small><b>{p.name}</b>{detail&&<small>{detail}</small>}{!p.sizes?.length&&<small>Tamanho a confirmar</small>}<strong>{money(p.price)} · Ver peça →</strong></span>
            </button>)}
+           {category&&onCategory&&<button type="button" className="luna-category-link" onClick={()=>{box.current.close();onCategory(category)}}>Ver toda a categoria {category} →</button>}
          </div>)}
          {pending&&<div role="status" ref={node=>{if(node)node.scrollIntoView({block:'nearest'})}}><p className="lia-mine">{pending}</p><p>Luna está respondendo…</p></div>}
          {options(latest?.next||prompts.filter(q=>!messages.some(m=>m.q===q)))}
