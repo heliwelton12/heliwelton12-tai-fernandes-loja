@@ -22,7 +22,7 @@ test('cota esgotada mantém resposta local',async t=>{
 test('diagnóstico separa a presença do vínculo e a ativação sem expor valores',async()=>{
  const {AI}=mock([])
  for(const [env,binding,enabled] of [[{AI},true,false],[{LUNA_FREE_ENABLED:'1'},false,true],[mock([]),true,true]]){
-   assert.deepEqual(await onRequestGet({env}).json(),{configured:binding&&enabled,binding,enabled})
+   assert.deepEqual(await onRequestGet({env}).json(),{configured:binding&&enabled,binding,enabled,gateway:false})
  }
 })
 
@@ -97,4 +97,85 @@ test('preserva informações de pagamento junto com retirada se a IA omitir um f
  const result=await enhance({q:'Aceita Pix e cartão? Posso retirar?',products:[],messages:[],response})
  assert.equal(result.text,text+'\nAs opções na sacola são Pix, Cartão e Dinheiro.')
  assert.equal(result.contact,true)
+})
+
+test('gateway opcional usa limite central, sem cache ou logs; configuração inválida falha de forma segura',async()=>{
+ const api=await import('../functions/api/luna.js?gateway')
+ let args
+ const env={...mock([0]),LUNA_AI_GATEWAY_ID:'luna-tai-fernandes'}
+ env.AI={run:async(...input)=>{args=input;return {response:{texto:'Uma opção delicada.',indices:[0]}}}}
+ assert.equal((await api.onRequestGet({env}).json()).gateway,true)
+ assert.equal((await api.onRequestPost({request:request(),env})).status,200)
+ assert.deepEqual(args[2],{gateway:{id:'luna-tai-fernandes',skipCache:true,collectLog:false}})
+ const invalid={...env,LUNA_AI_GATEWAY_ID:'invalid space'}
+ assert.equal((await api.onRequestGet({env:invalid}).json()).configured,false)
+ assert.equal((await api.onRequestPost({request:request(),env:invalid})).status,503)
+})
+test('rejeita conteúdo fora dos limites e dados pessoais sem chamar o modelo',async()=>{
+ const api=await import('../functions/api/luna.js?validation')
+ let calls=0
+ const env={...mock([]),AI:{run:async()=>{calls++;return {response:{texto:'Olá!',indices:[]}}}}}
+ for(const body of [{q:'Olá',options:[{}]},{q:'Olá',options:[],history:[1]},{q:'Olá',options:[],piece:{}},{q:'Olá',options:[],history:Array(5).fill('a')}]){
+   assert.equal((await api.onRequestPost({request:request(body),env})).status,400)
+ }
+ assert.equal((await api.onRequestPost({request:request({q:'Olá',options:[],facts:'é'.repeat(7000)}),env})).status,413)
+ assert.deepEqual(await (await api.onRequestPost({request:request({q:'Meu e-mail é teste@example.invalid',options:[]}),env})).json(),{local:true})
+ const other=new Request('https://store.test/api/luna',{method:'POST',headers:{Origin:'https://store.test','Content-Type':'application/json','Sec-Fetch-Site':'cross-site'},body:'{}'})
+ assert.equal((await api.onRequestPost({request:other,env})).status,403)
+ assert.equal(calls,0)
+})
+const fixed=(ip)=>new Request('https://store.test/api/luna',{method:'POST',headers:{Origin:'https://store.test','Content-Type':'application/json','CF-Connecting-IP':ip},body:JSON.stringify({q:'Quero uma peça leve',options:[]})})
+test('limite de cinco inferências por minuto por origem e vinte por instância',async()=>{
+ const api=await import('../functions/api/luna.js?burst')
+ const env=mock([])
+ for(let i=0;i<5;i++)assert.equal((await api.onRequestPost({request:fixed('source-A'),env})).status,200)
+ const limited=await api.onRequestPost({request:fixed('source-A'),env})
+ assert.equal(limited.status,429)
+ assert.ok(Number(limited.headers.get('Retry-After'))>0)
+ assert.deepEqual(await limited.json(),{local:true})
+ for(let i=0;i<15;i++)assert.equal((await api.onRequestPost({request:fixed('source-'+i),env})).status,200)
+ assert.equal((await api.onRequestPost({request:fixed('source-Z'),env})).status,429)
+})
+test('impede inferências concorrentes para a mesma origem e libera o bloqueio após a resposta',async()=>{
+ const api=await import('../functions/api/luna.js?concurrent')
+ let release,started
+ const running=new Promise(resolve=>{release=resolve})
+ const ready=new Promise(resolve=>{started=resolve})
+ const env={LUNA_FREE_ENABLED:'1',AI:{run:async()=>{started();await running;return {response:{texto:'Uma opção leve.',indices:[]}}}}}
+ const call=api.onRequestPost({request:fixed('one'),env});await ready
+ assert.equal((await api.onRequestPost({request:fixed('one'),env})).status,429)
+ release()
+ assert.equal((await call).status,200)
+ assert.equal((await api.onRequestPost({request:fixed('one'),env})).status,200)
+})
+test('quando a cota diária esgota, suspende novas inferências e não contorna o gateway',async t=>{
+ const api=await import('../functions/api/luna.js?quota')
+ t.mock.method(console,'warn',()=>{})
+ let calls=0
+ const env={LUNA_FREE_ENABLED:'1',LUNA_AI_GATEWAY_ID:'luna-tai-fernandes',AI:{run:async()=>{calls++;throw Object.assign(new Error('quota'),{code:3036})}}}
+ const denied=await api.onRequestPost({request:request(),env})
+ assert.equal(denied.status,429)
+ assert.ok(Number(denied.headers.get('Retry-After'))>0)
+ assert.equal((await api.onRequestPost({request:request(),env})).status,429)
+ assert.equal(calls,1)
+})
+test('gateway com limite temporário aplica espera sem reinferência direta',async t=>{
+ const api=await import('../functions/api/luna.js?gateway-limit')
+ t.mock.method(console,'warn',()=>{})
+ let calls=0
+ const env={LUNA_FREE_ENABLED:'1',LUNA_AI_GATEWAY_ID:'luna-tai-fernandes',AI:{run:async()=>{calls++;throw Object.assign(new Error('rate limit'),{status:429})}}}
+ const denied=await api.onRequestPost({request:request(),env})
+ assert.equal(denied.status,429)
+ assert.equal(denied.headers.get('Retry-After'),'60')
+ assert.equal((await api.onRequestPost({request:request(),env})).status,429)
+ assert.equal(calls,1)
+})
+test('cliente usa o catálogo local até o prazo Retry-After sem repetir chamada',async t=>{
+ const {enhance:withCooldown}=await import('../src/lib/lunaCloud.js?cooldown')
+ let count=0
+ t.mock.method(globalThis,'fetch',async()=>{count++;return new Response('',{status:429,headers:{'Retry-After':'60'}})})
+ const data={q:'Quero um presente',products:[],messages:[],response:{text:'Resposta local'}}
+ assert.equal(await withCooldown(data),data.response)
+ assert.equal(await withCooldown(data),data.response)
+ assert.equal(count,1)
 })

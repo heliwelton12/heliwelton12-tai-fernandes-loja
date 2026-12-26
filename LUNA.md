@@ -13,3 +13,11 @@ O código da loja fica na raiz. A pasta tf-preview é uma demonstração com dad
 A função recebe apenas dados públicos das opções filtradas e contexto curto da conversa. Não adicione cadastro, telefone ou dados do pedido ao contexto. O endpoint não registra conversas em banco. O limite da conta é compartilhado. Consulte o consumo no painel Workers AI.
 
 Documentação https://developers.cloudflare.com/pages/functions/bindings/ e https://developers.cloudflare.com/workers-ai/platform/pricing/
+
+## Proteção adicional de pré-publicação (26/12/2026)
+
+- O servidor limita o corpo a 12.000 bytes de UTF-8, valida tipos e quantidade de campos, evita enviar e-mail/telefone detectados na pergunta e recusa chamadas de origem cruzada.
+- Limites em memória por instância: 5 inferências por minuto e 30 por hora por IP, 1 simultânea por IP, 20 por minuto e 4 simultâneas no total. São proteções aproximadas e não se somam globalmente entre instâncias. Endereços não são gravados em banco nem enviados ao modelo.
+- Se o provedor devolver um limite temporário, a instância entra em pausa; para o código de cota diária 3036, a pausa dura até a meia-noite UTC. O cliente respeita Retry-After e segue respondendo pelo catálogo. Nunca há uma segunda chamada ao modelo para contornar uma recusa.
+- Para limitar tráfego em todas as instâncias, crie um AI Gateway dedicado gratuito, com **Standard billing**, autenticação ligada, cache e logs desativados e limite deslizante inicial sugerido de 30 chamadas a cada 10 minutos (ajuste conforme a demanda e a franquia). Não compre créditos nem mude o plano Workers Free. Defina LUNA_AI_GATEWAY_ID com o ID do gateway em Preview e Production e reimplante. O GET /api/luna informa gateway: true quando há um ID válido configurado, não confirma a criação ou as configurações do gateway; confirme com uma inferência real e no painel do gateway. Sem a variável, a proteção local permanece ativa e a inferência direta segue disponível.
+- A conta Workers Free continua impondo a cota diária. Limites de requisições não garantem um orçamento exato de Neurons, pois cada resposta tem consumo variável.

@@ -15,20 +15,29 @@ function combineFacts(text,facts) {
   return [text,...missing].join('\n')
 }
 const describe=p=>[p.name,p.category,p.price,p.colors?.join(', '),p.sizes?.join(', '),p.description].filter(Boolean).join(' | ')
+// Respect cloud rate-limit windows across all Luna dialogs in this tab.
+let cloudRetryUntil=0
+function rememberRetryAfter(res){
+  const value=res.headers.get('Retry-After')
+  if(!value)return
+  const delay=/^\d+$/.test(value)?Number(value)*1000:Date.parse(value)-Date.now()
+  if(Number.isFinite(delay)&&delay>0)cloudRetryUntil=Math.max(cloudRetryUntil,Date.now()+Math.min(delay,86400000))
+}
 export async function enhance({q,product,products,messages,response,filters}){
   if(q==='Nova busca'||response.filters&&!response.cards||/\S+@\S+|(?:\d[ .()+-]*){8,}/.test(q))return response
+  if(Date.now()<cloudRetryUntil)return response
   const pool=response.cards
     ? recommend(q,products,filters,!!product,12)?.cards || response.cards
     : product ? [] : recommend('Me ajude a escolher',products,filters,false,12)?.cards || []
   const options=pool.slice(0,12)
   const data={
-    q,history:messages.slice(-2).flatMap(m=>[m.q,m.text+' '+(m.cards||[]).map(c=>c.p.name).join(', ')]),
-    options:options.map(c=>describe(c.p).slice(0,320)),piece:product?describe(product):'',
-    facts:response.text
+    q,history:messages.slice(-2).flatMap(m=>[m.q,m.text+' '+(m.cards||[]).map(c=>c.p.name).join(', ')]).map(s=>s.slice(0,220)),
+    options:options.map(c=>describe(c.p).slice(0,320)),piece:product?describe(product).slice(0,480):'',
+    facts:response.text.slice(0,360)
   }
   try{
     const res=await fetch('/api/luna',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(10500)})
-    if(!res.ok)return response
+    if(!res.ok){if(res.status===429||res.status===503)rememberRetryAfter(res);return response}
     const {text,indices,contact}=await res.json()
     if(!text||!Array.isArray(indices)||indices.some(i=>!Number.isInteger(i)||!options[i]))return response
     const cards=indices.map(i=>options[i])

@@ -1,5 +1,12 @@
 # Changelog
 
+## 26/12/2026 — proteção de pré-publicação
+
+- Migração pontual para fixar o search_path de dois triggers de atualização, sem modificar dados nem permissões.
+- Limites de inferência por origem e instância, concorrência, tamanho real da requisição e validação de campos. Pausa temporária ou até o reset da cota e retorno ao catálogo com Retry-After.
+- Integração opcional com AI Gateway dedicado para limitar tráfego entre instâncias, sem cache/log de conversas e sem contornar erros do gateway.
+- 36 testes automatizados aprovados; teste real do novo preview e validação da configuração central ainda pendentes.
+
 ## 26/12/2026 — Luna: integração com Workers AI
 
 - Mantido o modelo Gemma 4 e o controle de ativação do ambiente gratuito; a chamada solicita resposta direta, com raciocínio desabilitado e formato JSON explícito.

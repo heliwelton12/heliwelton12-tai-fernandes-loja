@@ -487,3 +487,10 @@ Uma nova versão só deve ser marcada como concluída quando:
 - ✅ desktop mantém preload de `hero-modelo.webp`.
 - ✅ logo do desktop não recebe prioridade alta desnecessária.
 - ✅ logo do rodapé permanece lazy.
+
+## 26/12/2026 — segurança e preparação da publicação
+
+- ✅ Funções de atualização de data com search_path fixado, triggers ativos e os avisos correspondentes ausentes no Supabase Advisor. Migração remota 20261226160543 aplicada. Função is_admin preservada; proteção de senhas vazadas depende do plano.
+- ✅ Integridade pré/pós-migração: 52 produtos, 102 mídias e 51 variantes, hashes idênticos.
+- ✅ 36 testes automatizados no Node: incluindo limite por origem/instância, concorrência, corpo excessivo, validação de dados, cota diária, gateway opcional com logs/cache desligados e Retry-After no cliente.
+- ⏳ Validar no novo preview o build, a inferência real, o gateway central (requer configuração no painel Cloudflare) e o checkout até a abertura do WhatsApp sem enviar pedido.
