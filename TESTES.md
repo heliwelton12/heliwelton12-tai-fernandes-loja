@@ -1,6 +1,24 @@
 # Registro de testes — Tai Fernandes Moda Íntima
 
-Este arquivo diferencia o que já foi validado do que ainda precisa passar pela regressão final.
+Este arquivo registra validações atuais e históricas. As pendências de versões anteriores são registros datados; consulte primeiro o resultado mais recente.
+
+## Regressão de produção — 26/12/2026
+
+Ambiente: [loja oficial](https://taifernandes-modaintima.pages.dev/), commit publicado `5970a66`. Suíte automatizada: `node --test tests/*.test.js` — 39 aprovados, zero falhas.
+
+| Área | Validação | Resultado |
+|---|---|---|
+| Cloudflare | Build aprovado, site e API no domínio oficial | ✅ |
+| Luna | GET com configuração, binding, ativação e gateway; inferência real para pergunta aberta, recomendação e composição desconhecida | ✅ |
+| Catálogo | Categorias, busca, filtro de tamanho, preço, variantes, galeria, zoom e favoritos | ✅ |
+| Checkout | Sacola, quantidade, total, campos obrigatórios, entrega e troco; link de WhatsApp com mensagem fictícia correta | ✅ |
+| Checkout | Envio real da mensagem | Não executado por decisão de segurança |
+| Painel | Login, cadastro oculto de demonstração, upload otimizado, vínculo cor/vista, edição e exclusão integral | ✅ |
+| Supabase | Migração de fotos aplicada; RLS nas seis tabelas públicas; funções de trigger com search_path fixo | ✅ |
+| Estoque | Hashes e contagens de produtos, mídias e variantes idênticos antes/depois; dados de teste removidos | ✅ |
+| Privacidade e SEO | Confirmação 18+, privacidade, robots, sitemap, canonical e imagem social de 1254 × 1254 | ✅ |
+
+**Limites:** teste funcional mais recente feito em navegador desktop; instalação em iOS/Android e renderização da prévia do novo link diretamente no aplicativo WhatsApp não foram executadas nesta rodada. O gateway respondeu a inferências reais, porém as cotas globais e o painel de limites não foram submetidos a teste de carga. Uma resposta da Luna repetiu semanticamente uma informação, sem bloquear a compra. A proteção de senhas vazadas continua como oportunidade de segurança; `is_admin()` permanece limitada e verifica o usuário autenticado.
 
 ## Legenda
 

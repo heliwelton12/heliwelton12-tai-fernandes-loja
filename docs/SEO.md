@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Esta documentação registra os elementos de SEO técnico e compartilhamento social preparados na V43.
+Esta documentação registra os elementos de SEO técnico e compartilhamento social da loja em produção, atualizados em 26/12/2026.
 
 ## Metadados principais
 
@@ -22,31 +22,19 @@ O `index.html` possui:
 
 ## Open Graph
 
-Arquivo:
-
-```text
-public/og-image.jpg
-```
-
-Dimensão:
-
-```text
-1200 × 630 px
-```
-
-A arte utiliza a identidade visual da loja e a imagem principal já usada no site.
+A imagem oficial de compartilhamento é [compartilhar-tai-20261226-v4.jpg](../public/compartilhar-tai-20261226-v4.jpg), JPEG quadrado em **1254 × 1254 px**, com margem superior e enquadramento aprovados. O `og:image` e o `twitter:image` apontam para o arquivo no domínio da implantação; em produção, usam a origem oficial. O banner anterior `og-image.jpg` continua disponível para os dados estruturados da loja. As imagens de compartilhamento anteriores são preservadas para links antigos. A apresentação e o cache da prévia dependem do aplicativo de destino.
 
 ## Favicon e ícones
 
-Arquivos:
+| Arquivo | Uso |
+|---|---|
+| `public/favicon.ico` | Original preservado; 16, 32, 48, 64 e 128 px |
+| `public/apple-touch-icon.png` | PNG 180 × 180 para iOS |
+| `public/icon-192.png` | PNG 192 × 192 para manifest |
+| `public/icon-512.png` | PNG 512 × 512 para manifest |
+| `public/site.webmanifest` | Nome, cores e referência aos ícones da instalação |
 
-```text
-public/favicon.ico
-public/apple-touch-icon.png
-public/icon-192.png
-public/icon-512.png
-public/site.webmanifest
-```
+Os PNGs usam a arte aprovada v4, redimensionada sem recorte. O manifest e o Apple Touch Icon têm links versionados para atualização de cache; o favicon original mantém a sua versão. O ícone instalado ainda pode ter moldura aplicada pelo sistema operacional.
 
 ## robots.txt
 
@@ -80,6 +68,7 @@ A hospedagem oficial atual do projeto é o Cloudflare Pages:
 
 ```text
 https://taifernandes-modaintima.pages.dev/
+```
 
 ## Otimização de imagens
 
@@ -93,7 +82,7 @@ Os arquivos antigos indicados em `REMOVER-ARQUIVOS-V43.txt` não são mais refer
 
 Após a limpeza, o conjunto local de arquivos em `public/` cai de aproximadamente 5,1 MB para 1,2 MB.
 
-## Validação antes da v1.0.0
+## Checklist de regressão SEO
 
 - conferir favicon no navegador;
 - conferir Open Graph em produção;
@@ -112,4 +101,4 @@ A V45 acrescenta:
 - JSON-LD `Store` no `index.html`;
 - revisão de textos alternativos e nomes acessíveis das imagens.
 
-As URLs do JSON-LD e do `llms.txt` ainda usam temporariamente a origem do Netlify e devem ser trocadas junto com canonical/OG/sitemap quando o endereço definitivo do Cloudflare estiver definido.
+A migração das URLs públicas para Cloudflare Pages está concluída. O domínio oficial é utilizado por canonical, Open Graph de produção e sitemap; a origem Netlify é histórica.

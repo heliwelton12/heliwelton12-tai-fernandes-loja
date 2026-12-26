@@ -1,5 +1,14 @@
 # Changelog
 
+## 26/12/2026 — publicação definitiva e identidade visual
+
+- Versão estável promovida ao ambiente oficial do Cloudflare Pages a partir do commit `5970a66`.
+- Luna validada com respostas reais da Workers AI no domínio oficial e AI Gateway configurado. Mantidos os controles de uso e a alternativa por catálogo.
+- Migração de vínculos das mídias por cor e vista confirmada; painel validado com produto demonstrativo oculto, posteriormente removido. Nenhum produto, mídia, variante ou estoque real foi alterado pelos testes.
+- Checkout validado até a preparação do pedido via WhatsApp, sem envio de mensagem ou pedido real.
+- Favicon original preservado; Open Graph/Twitter Card utilizam a arte aprovada v4 em 1254 × 1254 px, sem recorte adicional. Ícones Apple e PWA atualizados em PNG a partir da arte aprovada, com links versionados.
+- Documentação do repositório, SEO, implantação, testes e versão estável atualizada.
+
 ## 26/12/2026 — proteção de pré-publicação
 
 - Migração pontual para fixar o search_path de dois triggers de atualização, sem modificar dados nem permissões.

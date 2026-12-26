@@ -1,6 +1,12 @@
 # Gate de release — v1.0.0
 
-A v1.0.0 foi aprovada após a conclusão de todos os gates bloqueadores em 23/09/2026.
+A v1.0.0 foi aprovada após a conclusão dos gates de 23/09/2026. O registro abaixo preserva a auditoria daquele dia.
+
+## Atualização — 26/12/2026
+
+**Publicado em produção:** [Tai Fernandes Moda Íntima](https://taifernandes-modaintima.pages.dev/). O commit `5970a66` foi promovido à `main` após a aprovação da arte de compartilhamento e passou pela regressão de compra, Luna e painel. A suíte de 39 testes passou. As migrações de fotos e de segurança dos triggers foram verificadas; o produto fictício foi removido e o estoque real permaneceu intacto. Confira os limites e os resultados em [TESTES.md](../TESTES.md).
+
+A identidade visual do navegador, compartilhamento e instalação está documentada em [SEO.md](SEO.md).
 
 ## Banco e segurança
 - [x] `v47_schema_reconciliation.sql` executado;

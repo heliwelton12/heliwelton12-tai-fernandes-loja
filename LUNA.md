@@ -2,6 +2,10 @@
 
 O código da loja fica na raiz. A pasta tf-preview é uma demonstração com dados locais e não deve ser publicada. O painel autenticado da raiz usa Supabase. Antes de usar os vínculos de fotos, aplique a migração de product_media em supabase/migrations.
 
+## Estado da produção — 26/12/2026
+
+Luna ativa no domínio oficial, com binding `AI` (Workers AI), `LUNA_FREE_ENABLED=1` e `LUNA_AI_GATEWAY_ID=luna-tai-fernandes` em Production e Preview. A migração de vínculos de fotos está aplicada. O diagnóstico e a inferência real foram verificados em produção. Para novas alterações, valide primeiro no Preview. A ativação não garante ausência de cobrança; confira a franquia e as configurações do gateway no painel Cloudflare.
+
 ## Ativação no ambiente de prévia
 
 1. Verifique no painel Cloudflare se a conta está no Workers Free. Em planos pagos pode haver cobrança além da franquia. O código não detecta o plano.

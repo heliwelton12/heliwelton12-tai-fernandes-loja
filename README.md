@@ -1,5 +1,9 @@
 <div align="center">
 
+<a href="https://taifernandes-modaintima.pages.dev/">
+  <img src="public/icon-512.png" width="128" height="128" alt="Retrato ilustrado da Tai Fernandes Moda Íntima" />
+</a>
+
 # Tai Fernandes — Moda Íntima
 
 ### Loja virtual responsiva com catálogo administrável e pedidos pelo WhatsApp
@@ -17,7 +21,7 @@ Projeto real desenvolvido para organizar a presença digital da **Tai Fernandes 
 <img src="https://img.shields.io/badge/STATUS-PUBLICADO-22C55E?style=flat-square" alt="Publicado" />
 <img src="https://img.shields.io/badge/HOSPEDAGEM-CLOUDFLARE%20PAGES-F38020?style=flat-square&logo=cloudflare&logoColor=white" alt="Cloudflare Pages" />
 <img src="https://img.shields.io/badge/BACKEND-SUPABASE-3ECF8E?style=flat-square&logo=supabase&logoColor=white" alt="Supabase" />
-<img src="https://img.shields.io/badge/VERS%C3%83O-V47-334155?style=flat-square" alt="Versão V47" />
+<img src="https://img.shields.io/badge/VERS%C3%83O-1.0.0-334155?style=flat-square" alt="Versão 1.0.0" />
 
 </div>
 
@@ -29,7 +33,7 @@ A aplicação foi construída com foco em uma experiência simples para a client
 
 A loja pública permite navegar pelo catálogo, pesquisar produtos, favoritar itens, montar a sacola e finalizar o pedido pelo WhatsApp. O painel administrativo permite gerenciar produtos, categorias, mídias, disponibilidade e configurações sem alterar o código da aplicação.
 
-> **Estado atual:** projeto publicado em produção no Cloudflare Pages, com catálogo, painel administrativo, Política de Privacidade, rota 404 e integração com Supabase validados no ambiente oficial.
+> **Em produção:** [taifernandes-modaintima.pages.dev](https://taifernandes-modaintima.pages.dev/) — atualização de 26/12/2026. A vitrine, a Luna com Workers AI, a migração de fotos, o painel administrativo e o fluxo de compra até o WhatsApp foram verificados no ambiente oficial. Confira os resultados e os limites da validação em [TESTES.md](TESTES.md).
 
 ## Tecnologias
 
@@ -46,7 +50,8 @@ A loja pública permite navegar pelo catálogo, pesquisar produtos, favoritar it
 - Supabase Storage
 - WhatsApp para finalização dos pedidos
 - Git / GitHub para versionamento
-- Cloudflare Pages como hospedagem oficial
+- Cloudflare Pages e Pages Functions como hospedagem e API oficiais
+- Workers AI com AI Gateway para a Luna
 - integração contínua GitHub → Cloudflare Pages
 
 ## Funcionalidades principais
@@ -69,6 +74,7 @@ A loja pública permite navegar pelo catálogo, pesquisar produtos, favoritar it
 - retirada ou entrega conforme configuração da loja;
 - troco para pagamentos em dinheiro;
 - finalização do pedido pelo WhatsApp;
+- Luna, assistente virtual de compras com IA e modo catálogo em caso de indisponibilidade;
 - confirmação 18+ para a categoria Sex Shop;
 - indicação de produto esgotado;
 - produtos demonstrativos ocultos automaticamente em produção;
@@ -87,7 +93,7 @@ Disponível em `/admin`.
 - status Disponível, Esgotado e Oculto;
 - marcação de Novidade e Demonstração;
 - múltiplas fotos e vídeo;
-- escolha da foto de capa;
+- escolha da foto de capa e vínculo de mídias por cor e vista da peça;
 - tamanhos e cores;
 - público de Pijamas;
 - catálogo agrupado por categoria;
@@ -107,6 +113,9 @@ Disponível em `/admin`.
 ## Estrutura principal
 
 ```text
+public/                      # Identidade visual, SEO e arquivos estáticos
+functions/api/luna.js         # API server-side da Luna
+tests/                       # Testes automatizados
 src/
 ├── App.jsx                  # Loja pública
 ├── AdminApp.jsx             # Painel administrativo
@@ -129,6 +138,7 @@ supabase/
 ├── v44_security_audit.sql
 ├── v44_security_hardening.sql
 ├── v46_category_editing.sql
+├── migrations/             # Vínculos de fotos e segurança dos triggers
 └── v25_admin_display_name.sql  # histórico; não é dependência do painel atual
 
 docs/
@@ -148,7 +158,7 @@ docs/
 ### 1. Instalar dependências
 
 ```bash
-npm install
+npm ci
 ```
 
 ### 2. Criar `.env.local`
@@ -173,6 +183,7 @@ O `--host` permite testar o projeto em um celular conectado à mesma rede do com
 ### 4. Testar o build de produção localmente
 
 ```bash
+node --test tests/*.test.js
 npm run build
 npm run preview -- --host
 ```
@@ -183,7 +194,12 @@ npm run preview -- --host
 |---|---|
 | `VITE_SUPABASE_URL` | URL pública do projeto Supabase |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | chave pública usada pelo frontend |
-| `VITE_SHOW_DEMO_PRODUCTS` | opcional; quando `true`, permite exibir produtos demonstrativos em build de produção |
+| `VITE_SHOW_DEMO_PRODUCTS` | somente para ambientes de teste; mantenha ausente em produção |
+| `LUNA_FREE_ENABLED` | variável de servidor: `1` para habilitar a IA |
+| `LUNA_AI_GATEWAY_ID` | variável de servidor: ID do AI Gateway |
+| `AI` | binding Workers AI (não é uma variável VITE) |
+
+O Vite local não executa a Pages Function; valide a IA integrada no Cloudflare Pages. Consulte [LUNA.md](LUNA.md) para diagnóstico, proteção e configuração.
 
 ## Persistência local do cliente
 
@@ -196,8 +212,23 @@ O navegador utiliza `localStorage` para dados que não precisam de conta:
 | `tf-profile` | nome e WhatsApp salvos em “Meus dados” |
 | `tf-adult-confirmed` | confirmação 18+ para Sex Shop |
 
+## Identidade visual e compartilhamento
+
+| Recurso | Arquivo |
+|---|---|
+| Favicon do navegador (16/32/48/64/128 px) | [favicon.ico](public/favicon.ico) |
+| Ícone iOS (180 × 180) | [apple-touch-icon.png](public/apple-touch-icon.png) |
+| Ícones Android/PWA (192 e 512 px) | [icon-192.png](public/icon-192.png) · [icon-512.png](public/icon-512.png) |
+| WhatsApp / Open Graph (1254 × 1254) | [Arte oficial](public/compartilhar-tai-20261226-v4.jpg) |
+| Configuração de instalação | [site.webmanifest](public/site.webmanifest) |
+
+O favicon original e a imagem social aprovada são preservados. Os ícones de instalação utilizam o retrato aprovado, com redimensionamento proporcional e sem recorte.
+
 ## Documentação
 
+- [LUNA.md](LUNA.md) — configuração e proteção da IA.
+- [docs/RELEASE-V1.0.0.md](docs/RELEASE-V1.0.0.md) — registro da versão estável.
+- [docs/SEGURANCA.md](docs/SEGURANCA.md) — controles do banco e do frontend.
 - [CHANGELOG.md](CHANGELOG.md) — histórico das versões.
 - [TESTES.md](TESTES.md) — testes executados, pendências e regressão final.
 - [docs/ARQUITETURA.md](docs/ARQUITETURA.md) — visão técnica do sistema.
@@ -209,17 +240,13 @@ O navegador utiliza `localStorage` para dados que não precisam de conta:
 - [docs/SEO.md](docs/SEO.md) — metadados, favicon, Open Graph, sitemap e robots.
 - [docs/CHECKLIST-PRE-LANCAMENTO.md](docs/CHECKLIST-PRE-LANCAMENTO.md) — checklist consolidado dos vídeos e da revisão final.
 
-## Regra de desenvolvimento atual
+## Publicação e manutenção
 
-Enquanto a revisão final estiver em andamento:
-
-1. alterar o código localmente;
-2. testar no computador e no celular;
-3. registrar a mudança no `CHANGELOG.md`;
-4. registrar o teste no `TESTES.md`;
-5. fazer commit local quando a etapa estiver aprovada;
-6. **não fazer `git push` a cada ajuste**;
-7. publicar somente depois da revisão geral e do build de produção aprovado.
+- `main`: código estável que publica a loja oficial no Cloudflare Pages.
+- `desenvolvimento/v2-catalogo`: ambiente de revisão e prévia.
+- Build: `npm run build`, diretório `dist`, raiz do repositório e Pages Functions em `functions/`.
+- Valide as alterações no preview antes de promover para `main`, registre-as no CHANGELOG e documente os testes. Não execute seeds nem migrações indiscriminadamente no banco de produção.
+- Produtos e estoque são administrados exclusivamente pelo painel/Supabase, sem necessidade de novo deploy para editar o catálogo.
 
 ## Próximas etapas
 
