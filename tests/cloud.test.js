@@ -18,3 +18,9 @@ test('cota esgotada mantém resposta local',async t=>{
  const response={text:'Resposta local'}
  assert.equal(await enhance({q:'Quero um presente',products:[],messages:[],response}),response)
 })
+test('diagnóstico separa a presença do vínculo e a ativação sem expor valores',async()=>{
+ const {AI}=mock([])
+ for(const [env,binding,enabled] of [[{AI},true,false],[{LUNA_FREE_ENABLED:'1'},false,true],[mock([]),true,true]]){
+   assert.deepEqual(await onRequestGet({env}).json(),{configured:binding&&enabled,binding,enabled})
+ }
+})

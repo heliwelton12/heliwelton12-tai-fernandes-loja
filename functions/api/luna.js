@@ -2,7 +2,7 @@ const model = '@cf/google/gemma-4-26b-a4b-it'
 const reply = (data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}})
 const configured = env => Boolean(env.AI?.run && env.LUNA_FREE_ENABLED==='1')
 export function onRequestGet({env}) {
-  return reply({configured:configured(env)})
+  return reply({configured:configured(env),binding:typeof env.AI?.run==='function',enabled:env.LUNA_FREE_ENABLED==='1'})
 }
 
 // Best effort throttle per isolate. The account must stay on Workers Free.
