@@ -6,7 +6,7 @@ declare target_id uuid;
 begin
   select p.id into strict target_id
   from public.products p join public.categories c on c.id=p.category_id
-  where c.slug='lingeries' and p.name='Lingerie 03' and p.price=26;
+  where c.slug='lingeries' and p.name='Lingerie 03' and p.price=26 and not p.is_demo;
   -- Ajusta a variante existente, mantendo seu ID e quantidade. Não cria estoque.
   if (select count(*) from public.product_variants where product_id=target_id and active) <> 1
      or (select count(*) from public.product_variants where product_id=target_id and active and upper(trim(size))='P' and lower(trim(color))='vermelho') <> 1 then
@@ -28,7 +28,7 @@ with changes(category_name,old_name,new_name,description) as (
   ('Conjuntos', 'Conjunto Amor em Renda', 'Amor em Renda', NULL),
   ('Conjuntos', 'Conjunto Encanto de Corações', 'Encanto de Corações', NULL),
   ('Lingeries', 'Lingerie 03', 'Laços de Paixão', 'Modelo com laços decorativos nas taças, tiras finas e calcinha combinando.'),
-  ('Lingeries', 'Lingerie 02', 'Paixão em Laços', 'Modelo com laços decorativos nas taças e tiras na cintura.'),
+  ('Lingeries', 'Lingerie 02', 'Charme em Laços', 'Modelo com laços decorativos nas taças e tiras na cintura.'),
   ('Lingeries', 'Lingerie 04', 'Renda e Desejo', 'Modelo em renda com tiras decorativas na cintura e nas pernas.'),
   ('Lingeries', 'Lingerie Rosa com Bolinha', 'Doce Coração', 'Modelo com estampa de corações, detalhes em renda e laço central.'),
   ('Pijamas', 'Pijama Feminino Laços de Amor', 'Laços de Amor', NULL),
@@ -41,14 +41,14 @@ with changes(category_name,old_name,new_name,description) as (
   ('Pijamas', 'Pijama Feminino Doce Morango', 'Doce Morango', NULL),
   ('Pijamas', 'Pijama Feminino Mundo Encantado', 'Mundo Encantado', NULL),
   ('Pijamas', 'Pijama Feminino Marine Charm', 'Marine Charm', NULL),
-  ('Pijamas', 'Pijama Feminino Pink Charm', 'Pink Charm', NULL),
+  ('Pijamas', 'Pijama Feminino Pink Charm', 'Sweet Charm', NULL),
   ('Pijamas', 'Pijama Curto Feminino Jardim Encantado', 'Jardim Encantado', NULL),
   ('Pijamas', 'Pijama Curto Feminino Encanto de Coelhinhos', 'Encanto de Coelhinhos', NULL),
   ('Pijamas', 'Pijama Curto Feminino Jardim de Girassóis', 'Jardim de Girassóis', NULL),
   ('Pijamas', 'Pijama Curto Feminino Jardim Rosé', 'Jardim Delicado', NULL),
   ('Baby Doll', 'Baby Doll Branco com Renda', 'Pérola de Renda', NULL),
   ('Baby Doll', 'Baby Doll Preto com Renda', 'Noite de Renda', NULL),
-  ('Baby Doll', 'Baby Doll Vinho com Renda', 'Renda Bordô', NULL),
+  ('Baby Doll', 'Baby Doll Vinho com Renda', 'Renda Majestosa', NULL),
   ('Baby Doll', 'Baby Doll Rosa com Renda', 'Renda Delicada', NULL),
   ('Baby Doll', 'Baby Doll Hello Kitty Gamer', 'Hello Kitty Gamer', NULL),
   ('Baby Doll', 'Baby Doll Stitch Listras Lilás', 'Stitch Listras', NULL),
@@ -58,11 +58,11 @@ with changes(category_name,old_name,new_name,description) as (
   ('Baby Doll', 'Baby Doll Love Hearts', 'Love Hearts', NULL),
   ('Baby Doll', 'Baby Doll Sweet Ice Cream', 'Sweet Ice Cream', NULL),
   ('Baby Doll', 'Baby Doll Mickey Melancia', 'Mickey Melancia', NULL),
-  ('Baby Doll', 'Baby Doll Stitch Musical Pink', 'Stitch Musical Rosa', NULL),
-  ('Baby Doll', 'Baby Doll Florzinha Pink', 'Florzinha Rosa', NULL),
+  ('Baby Doll', 'Baby Doll Stitch Musical Pink', 'Stitch Musical Candy', NULL),
+  ('Baby Doll', 'Baby Doll Florzinha Pink', 'Florzinha do Campo', NULL),
   ('Baby Doll', 'Baby Doll Coelhinhos Candy', 'Coelhinhos Candy', NULL),
   ('Baby Doll', 'Baby Doll Stitch & Angel Encanto', 'Stitch & Angel Encanto', NULL),
-  ('Baby Doll', 'Baby Doll Mickey Green', 'Mickey Verde', NULL),
+  ('Baby Doll', 'Baby Doll Mickey Green', 'Mickey Adventure', NULL),
   ('Baby Doll', 'Baby Doll Stitch Candy', 'Stitch Candy', NULL),
   ('Baby Doll', 'Baby Doll Stitch & Angel Tie-Dye', 'Stitch & Angel Tie-Dye', NULL),
   ('Baby Doll', 'Baby Doll Stitch & Angel Love', 'Stitch & Angel Love', NULL),
