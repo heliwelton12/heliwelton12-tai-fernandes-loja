@@ -1,0 +1,32 @@
+.dashboard .admin-mobile-tabs { overflow-x:auto; }
+.dashboard .admin-mobile-tabs button { flex:none; white-space:nowrap; }
+.tai-articles { max-width:940px; margin:auto; overflow-wrap:anywhere; color:#39232d }
+.tai-articles > header,.tai-articles .ta-actions { display:flex; align-items:center; flex-wrap:wrap; gap:10px }
+.tai-articles > header { justify-content:space-between; margin-bottom:16px }
+.tai-articles small { color:#90324f; font-size:12px; font-weight:600 }
+.tai-articles h2 { font:600 36px/1.1 'Playfair Display',serif; margin:4px 0 }
+.tai-articles > article h3 { margin:4px 0; font-size:17px; line-height:1.35 }
+.tai-articles > article,.tai-articles fieldset { display:grid; gap:16px; padding:18px; background:white; border:1px solid #efdee4; border-radius:16px; margin:14px 0; min-width:0 }
+.tai-articles > article { grid-template-columns:140px minmax(0,1fr) auto; align-items:center }
+.tai-articles > article img,.tai-articles .ta-media img { width:100%; aspect-ratio:1.7; object-fit:cover; border-radius:10px; display:block }
+.tai-articles > p,.tai-articles fieldset p { color:#694f57; font-size:14px; line-height:1.5 }
+.tai-articles p[role=status] { padding:12px; background:#f9e8ef; border-radius:10px; color:#762543 }
+.tai-articles > button,.tai-articles > article button,.tai-articles > header button,.tai-articles fieldset button { padding:10px 14px; border:1px solid #e4cdd5; background:white; color:#8a294a; line-height:1.4; font-size:14px; font-weight:600; border-radius:10px; cursor:pointer; min-height:42px }
+.tai-articles button.ta-primary { color:white; background:#993657; border-color:#993657 }
+.tai-articles button:disabled { opacity:.6; cursor:wait }
+.tai-articles fieldset { grid-template-columns:minmax(0,1fr) }
+.tai-articles :is(label,.ta-step,.ta-media) { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; font-size:14px; font-weight:600 }
+.tai-articles :is(input,textarea) { min-width:0; width:100%; background:white; border:1px solid #dfcdd3; border-radius:9px; padding:12px; font:400 16px/1.45 'DM Sans',sans-serif; box-sizing:border-box; color:#37222a }
+.tai-articles textarea { resize:vertical }
+.tai-articles .ta-step { padding-block:14px; border-block-start:1px solid #efdee4 }
+.tai-articles .ta-media > div { position:relative; max-width:440px }
+.tai-articles .ta-media span { position:absolute; bottom:12px; left:12px; background:white; border-radius:18px; padding:7px 12px; font-size:12px; color:#8a304c; text-transform:uppercase; max-width:85% }
+.tai-articles .ta-step button,.tai-articles .ta-media button { justify-self:start }
+@media(max-width:700px) {
+ .tai-articles > article { grid-template-columns:90px minmax(0,1fr); gap:10px; padding:12px }
+ .tai-articles > article .ta-actions { grid-column:1/-1 }
+ .tai-articles fieldset { padding:12px }
+ .tai-articles > article h3 { font-size:15px }
+ .dashboard .admin-mobile-tabs { gap:12px }
+ .dashboard .admin-mobile-tabs button { padding-inline:2px }
+}

@@ -1,3 +1,4 @@
+import AdminArticles from './AdminArticles'
 import CategoryPageEditor from './CategoryPageEditor'
 import AdminOverview from './AdminOverview'
 import PhotoFields from './PhotoFields'
@@ -1435,6 +1436,8 @@ export default function AdminApp() {
         >
           Loja
         </button>
+        <button type="button" className={mobileSection === 'articles' ? 'active' : ''}
+          onClick={() => openMobileSection('articles')}>Conteúdos</button>
       </nav>
 
       <main className="admin-layout">
@@ -1703,6 +1706,9 @@ export default function AdminApp() {
 
         <div hidden={mobileSection!=='catalog'}>
           <AdminOverview products={products} edit={editProduct} create={resetForm} duplicate={duplicateProduct} remove={deleteProduct} busy={duplicatingProductId} message={catalogMessage||message}/>
+        </div>
+        <div hidden={mobileSection !== 'articles'}>
+          <AdminArticles active={mobileSection === 'articles'} optimize={optimizeImageFile} phone={storeSettings.whatsapp} />
         </div>
         <section className={`admin-settings ${mobileSection !== 'settings' ? 'admin-mobile-section-hidden' : ''}`}>
           <div className="admin-section-heading">

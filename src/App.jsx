@@ -1,3 +1,4 @@
+import { useArticles } from './lib/articles'
 import { CareGuides, StoreHelp } from './StoreGuide'
 import { CategoryIntro, pageContent, useCategoryPages, usePageMeta } from './CategoryIntro'
 import PieceAssistant from "./PieceAssistant"
@@ -431,9 +432,10 @@ function App() {
     connected: backendConnected,
   } = useCatalogProducts(staticCatalogProducts)
 
+  const articles = useArticles()
   const pendingGuideLink = useRef(window.location.hash === '#conteudos')
   useEffect(() => {
-    if (!pendingGuideLink.current || catalogLoading) return
+    if (!pendingGuideLink.current || catalogLoading || !articles) return
     const frame = requestAnimationFrame(() => {
       pendingGuideLink.current = false
       if (window.location.hash === '#conteudos') {
@@ -441,7 +443,7 @@ function App() {
       }
     })
     return () => cancelAnimationFrame(frame)
-  }, [catalogLoading])
+  }, [catalogLoading, articles])
 
   const { settings: storeSettings } = useStoreSettings()
 useEffect(() => {
@@ -1784,7 +1786,7 @@ useEffect(() => {
             ))}
           </div>
         </section>
-        <CareGuides phone={whatsappNumber} />
+        <CareGuides articles={articles} phone={whatsappNumber} />
 
           </>
         ) : (

@@ -1,5 +1,11 @@
 # Changelog
 
+## 28/12/2026 — gestão de conteúdos
+
+- Nova aba Conteúdos com criação, prévia, edição, troca de capa e exclusão confirmada. A migração store_articles.sql já foi aplicada e preservou os cinco guias.
+- Leitura pública e alterações protegidas por is_admin(). O carrossel usa a ordem de publicação, do mais recente ao mais antigo.
+- Build e fluxos locais com APIs simuladas em 390 e 1366 px, inclusive cancelamento, troca da imagem e listas com 5, 1 e 0 itens. Escrita SQL testada em transação revertida. Não foi usado login real.
+
 ## 28/12/2026 — capas editoriais
 
 - Cinco capas WebP de 1200 × 700 px independentes das fotos das categorias. A camisola seca na horizontal, sem peso nas alças.

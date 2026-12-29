@@ -22,3 +22,4 @@ dialog.tf-reader { position:fixed; inset:0; margin:auto; padding:0; width:min(59
 @media(max-width:900px){.tf-guides-track {grid-auto-columns:calc((100% - 18px)/2)}}
 @media(max-width:600px){.tf-guides-track {grid-auto-columns:88%;gap:12px}.tf-guides-head h2{font-size:28px}.tf-guides{padding-inline:5vw}}
 .tf-guides { scroll-margin-top: 145px; }
+.tf-reader article p { white-space:pre-line } .tf-reader article,.tf-guides-track strong,.tf-guides-photo small { overflow-wrap:anywhere } .tf-guides-photo small { max-width:88% }
