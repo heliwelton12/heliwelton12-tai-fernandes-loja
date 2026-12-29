@@ -15,12 +15,11 @@ dialog.tf-reader { position:fixed; inset:0; margin:auto; padding:0; width:min(59
   --copy: 1rem;
   --heading: 1.5rem;
   --display: 2rem;
-  --light: radial-gradient(ellipse at top left,#fff8eec7,transparent 52%),radial-gradient(ellipse at bottom right,#fcd9e769,transparent 56%);
 }
 .tf-guides {
   padding:64px 6vw;
   scroll-margin-top:144px;
-  background:var(--light),#fffafa;
+  background:var(--tf-ambient),#fffafa;
   color:#422730;
 }
 .tf-guides-head { display:flex; gap:8px; align-items:center; margin-bottom:24px }
@@ -56,21 +55,11 @@ dialog.tf-reader { position:fixed; inset:0; margin:auto; padding:0; width:min(59
 dialog.tf-story {
   width:min(768px,calc(100vw - 32px)); max-height:calc(100dvh - 48px);
   border:1px solid #ffffffd9; border-radius:24px;
-  background:var(--light),rgba(255,251,252,.86);
-  -webkit-backdrop-filter:blur(24px) saturate(135%);
-  backdrop-filter:blur(24px) saturate(135%);
-  box-shadow:0 24px 72px #43152830, inset 0 1px 0 white;
   font:400 var(--copy)/24px 'DM Sans',sans-serif;
-}
-dialog.tf-story::backdrop {
-  background:rgba(62,28,44,.17);
-  -webkit-backdrop-filter:blur(6px);
-  backdrop-filter:blur(6px);
 }
 .tf-story .tf-reader-bar {
   padding:8px 24px 8px 32px; gap:16px; min-height:64px;
-  background:#fffafbba; border-color:#982f531c;
-  -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px);
+  border-color:#982f531c;
 }
 .tf-story .tf-reader-bar span { font-size:var(--label) }
 .tf-story article { padding:24px 32px 32px }
@@ -95,7 +84,4 @@ dialog.tf-story::backdrop {
   .tf-story article { padding:16px 16px 24px }
   .tf-story-intro { grid-template-columns:1fr; gap:16px }
   dialog.tf-story { border-radius:16px; max-height:calc(100dvh - 32px) }
-}
-@media(prefers-reduced-transparency:reduce) {
-  dialog.tf-story,.tf-story .tf-reader-bar { background:#fffafb }
 }

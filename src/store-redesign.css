@@ -1,5 +1,6 @@
 /* TF 2.0 | storefront editorial — independent design in the established brand palette */
 :root {
+  --tf-ambient: radial-gradient(ellipse at top left,#fff8eec7,transparent 52%),radial-gradient(ellipse at bottom right,#fcd9e769,transparent 56%);
   --tf-edge: clamp(18px, 4.3vw, 76px);
   --tf-paper: #fffdfd;
   --tf-contrast: #302326;
@@ -237,9 +238,6 @@
 .new-arrivals-section { padding:44px var(--tf-edge) 58px; border-top:0; }
 .new-arrivals-section .tf-section-heading { margin-bottom:24px; }
 .premium-footer-main { grid-template-columns:minmax(220px,1.1fr) minmax(230px,1fr) minmax(180px,.82fr); gap:clamp(30px,6vw,90px); }
-.tf-footer-payments { display:grid; gap:8px; margin-top:13px; }
-.tf-footer-payments .payment-pills { gap:6px; }
-.tf-footer-payments .payment-pills span { padding:6px 10px; background:#fff8fa; border:1px solid #e4cdd5; color:var(--rose-dark); font-size:11px; font-weight:700; }
 .footer-bottom-simple { border-top:1px solid #e4cdd5; }
 @media(max-width:760px) {
   .new-arrivals-section { padding:30px var(--tf-edge) 42px; }
@@ -798,4 +796,51 @@ body:has(.lia dialog[open]){overflow:hidden}
   width:100%;
   height:100%;
   min-height:0;
+}
+
+/* Acabamento comum às janelas, sem alterar o tamanho ou a posição dos painéis. */
+.site :is(.utility-backdrop,.cart-backdrop,.product-modal-backdrop,.adult-gate-backdrop),
+dialog.tf-reader::backdrop,
+dialog.tf-confirm::backdrop,
+.lia dialog::backdrop {
+  background:rgba(62,28,44,.17);
+  -webkit-backdrop-filter:blur(6px);
+  backdrop-filter:blur(6px);
+}
+
+.site :is(.cart-drawer,.account-panel,.utility-panel,.adult-gate,.tf-piece-dialog,
+          .quick-buy-panel,.home-quick-buy,.search-results-panel,.mobile-drawer.open,.tf-navigation .tf-fly),
+dialog.tf-reader,
+dialog.tf-confirm,
+.lia dialog {
+  background:var(--tf-ambient),rgba(255,251,252,.86);
+  -webkit-backdrop-filter:blur(24px) saturate(135%);
+  backdrop-filter:blur(24px) saturate(135%);
+  box-shadow:0 24px 72px #43152830, inset 0 1px 0 white;
+}
+
+.site .tf-order :is(.cart-header,.tf-order-footer),
+.tf-reader .tf-reader-bar {
+  background:#fffafbba;
+  -webkit-backdrop-filter:blur(20px);
+  backdrop-filter:blur(20px);
+}
+.site .tf-order :is(.cart-item,.checkout-box) { background:transparent }
+.site .tf-piece-dialog .product-gallery { background:rgba(252,246,245,.44) }
+
+@media (prefers-reduced-transparency:reduce) {
+  .site :is(.utility-backdrop,.cart-backdrop,.product-modal-backdrop,.adult-gate-backdrop),
+  dialog.tf-reader::backdrop,dialog.tf-confirm::backdrop,.lia dialog::backdrop {
+    background:rgba(62,28,44,.48);
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+  }
+  .site :is(.cart-drawer,.account-panel,.utility-panel,.adult-gate,.tf-piece-dialog,
+            .quick-buy-panel,.home-quick-buy,.search-results-panel,.mobile-drawer.open,.tf-navigation .tf-fly),
+  dialog.tf-reader,dialog.tf-confirm,.lia dialog,
+  .site .tf-order :is(.cart-header,.tf-order-footer),.tf-reader .tf-reader-bar {
+    background:#fffafb;
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+  }
 }

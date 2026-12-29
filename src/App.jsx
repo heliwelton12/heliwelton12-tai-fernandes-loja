@@ -2654,7 +2654,6 @@ useEffect(() => {
           <div className="footer-column">
             <StoreHelp products={customerCatalogProducts} store={storeSettings} payments={paymentOptions} phone={whatsappNumber} />
             <a href="/privacidade">Política de privacidade</a>
-            <div className="tf-footer-payments"><h3>Formas de pagamento</h3><div className="payment-pills">{paymentOptions.map(method => <span key={method}>{method}</span>)}</div></div>
           </div>
         </div>
 
