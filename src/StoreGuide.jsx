@@ -1,14 +1,23 @@
+import { createPortal } from 'react-dom'
 import SizeGuide from './SizeGuide'
 import { useEffect, useRef, useState } from 'react'
 import './store-guide.css'
 
+import { DEFAULT_STORE_SETTINGS as defaults } from './lib/storeSettings'
 import { articleImage } from './lib/articles'
 
 function helpTopics(store, payments) {
   const shipping = []
-  if (store.delivery_enabled) shipping.push(['Entrega', [store.delivery_note, store.delivery_fee_note].filter(Boolean).join(' ')])
-  if (store.pickup_enabled) shipping.push(['Retirada', store.pickup_note])
-  shipping.push(['Antes de fechar o pedido', 'Confirme pelo WhatsApp as opções para sua região, o prazo e o valor total antes de pagar.'])
+  if (store.delivery_enabled) {
+    const standard = store.delivery_note === defaults.delivery_note && store.delivery_fee_note === defaults.delivery_fee_note
+    shipping.push(['Entrega', standard
+      ? 'Informe seu bairro pelo WhatsApp para consultar a disponibilidade, o prazo e a taxa de entrega.'
+      : [...new Set([store.delivery_note, store.delivery_fee_note].filter(Boolean))].join(' ')])
+  }
+  if (store.pickup_enabled) shipping.push(['Retirada', store.pickup_note === defaults.pickup_note
+    ? 'Combine o local e o horário com a Tai pelo WhatsApp.'
+    : store.pickup_note])
+  if (!shipping.length) shipping.push(['Como receber seu pedido', 'Consulte as opções disponíveis pelo WhatsApp.'])
   return [
     { title: 'Guia de medidas', sizing: true },
     { title: 'Entrega e retirada', steps: shipping },
@@ -19,12 +28,6 @@ function helpTopics(store, payments) {
     { title: 'Promoções e descontos', steps: [
       ['Confira a oferta', 'Consulte os modelos, cores, tamanhos e datas indicados na divulgação. Para saber se dois descontos podem ser usados juntos, envie a oferta à equipe antes de concluir o pedido.'],
       ['O valor ficou diferente?', 'Envie pelo WhatsApp o nome da peça e a imagem da promoção para a equipe conferir o preço.'],
-    ] },
-    { title: 'Trocas, devoluções e cancelamentos', steps: [
-      ['Cancelar um pedido', 'Fale com a equipe pelo WhatsApp. Informe a data da compra e a peça para localizar o pedido.'],
-      ['Arrependimento em compras a distância', 'Em compras feitas pela internet ou pelo WhatsApp, você pode desistir em até 7 dias corridos a partir do recebimento do produto, sem justificar. Solicite a devolução pelo WhatsApp. A devolução é sem custo e o reembolso inclui o frete pago.'],
-      ['Defeito ou peça diferente da pedida', 'Informe o que aconteceu para receber orientação. Se puder, envie uma foto da peça. O prazo de arrependimento não limita seus direitos em caso de defeito.'],
-      ['Troca por cor ou tamanho', 'Consulte a equipe sobre as condições para o seu pedido. Isso não altera os direitos previstos em lei.'],
     ] },
     { title: 'Perguntas frequentes', steps: [
       ['Como faço meu pedido?', 'Escolha a peça, confira cor e tamanho, adicione à sacola e preencha os dados pedidos. Quando o WhatsApp abrir, envie a mensagem para a equipe.'],
@@ -53,7 +56,11 @@ export function Reader({ item, close, phone, products }) {
     <div>
       <div className="tf-reader-bar">
         <span>{item.tag || 'Ajuda'}</span>
-        <button type="button" aria-label="Fechar leitura" onClick={() => dialog.current.close()}>×</button>
+        <button type="button" aria-label="Fechar leitura" onClick={() => dialog.current.close()}>
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round">
+            <path d="M5 5l14 14M19 5L5 19" />
+          </svg>
+        </button>
       </div>
       <article>
         <h2 id="guide-title">{item.title}</h2>
@@ -72,7 +79,7 @@ export function StoreHelp({ store, payments, phone, products = [] }) {
     <h3>Ajuda</h3>
     {helpTopics(store, payments).map(item => <button type="button" key={item.title}
       onClick={() => setSelected(item)}>{item.title}</button>)}
-    {selected && <Reader products={products} item={selected} phone={phone} close={() => setSelected(null)} />}
+    {selected && createPortal(<Reader products={products} item={selected} phone={phone} close={() => setSelected(null)} />, document.body)}
   </>
 }
 

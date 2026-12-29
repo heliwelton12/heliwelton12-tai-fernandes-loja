@@ -2671,8 +2671,6 @@ useEffect(() => {
             </a>
             {storeSettings.service_hours && <span>{storeSettings.service_hours}</span>}
             {storeSettings.address && <span>{storeSettings.address}</span>}
-            {storeSettings.pickup_enabled && <span>{storeSettings.pickup_note}</span>}
-            {storeSettings.delivery_enabled && <span>{storeSettings.delivery_note}</span>}
           </div>
 
           <div className="footer-column">
