@@ -2,6 +2,15 @@
 
 Este arquivo registra validações atuais e históricas. As pendências de versões anteriores são registros datados; consulte primeiro o resultado mais recente.
 
+## Revisão da prévia — 28/12/2026
+
+Build local aprovado. Os 24 testes automatizados disponíveis na cópia de trabalho passaram. Navegação em Chromium com catálogo de teste baseado nos 52 produtos públicos, imagens substituídas localmente e serviços externos simulados.
+
+- Em 320, 390, 430, 768, 1366 e 1920 px, conferimos início, Pijamas, preço e limpeza dos filtros, seleção da peça, quantidade na sacola, validação de nome e endereço e geração do link de entrega. O teste interceptou o link antes do envio. Sem rolagem horizontal da página nesses fluxos.
+- Em 390 e 1366 px, conferimos favoritos, ampliação da foto, cinco leituras, guia de medidas, privacidade, login e gestão de conteúdos com capas. Conferimos também o guia em 320 px.
+- O botão inferior dos filtros aplica a faixa de preço digitada. O aviso de inclusão desaparece ao abrir a sacola, e a contagem fica separada do acesso à Luna. O painel usa as fontes já carregadas pela página.
+- A revisão local não cobre aparelhos físicos, autenticação real, gravação no banco de produção ou envio pelo WhatsApp.
+
 ## Regressão de produção — 26/12/2026
 
 Ambiente: [loja oficial](https://taifernandes-modaintima.pages.dev/), commit publicado `5970a66`. Suíte automatizada: `node --test tests/*.test.js` — 39 aprovados, zero falhas.

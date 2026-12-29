@@ -631,7 +631,7 @@
 .tf-order>*{flex:none}
 .tf-order .cart-header{padding:20px var(--edge) 16px;align-items:center;background:white}
 .tf-order .cart-header h2{font:600 32px/1.12 var(--tf-serif);letter-spacing:-.035em;margin:0}
-.tf-order .cart-header-summary{display:inline-block;font-size:13px;color:#95506a;margin-top:4px}
+.tf-order .cart-header-summary{display:inline-block;margin-inline-start:12px;font-size:13px;color:#95506a;margin-top:4px}
 .site .tf-order .cart-close{border-radius:50%;background:#fcf3f5;color:#852740;width:40px;height:40px}
 .tf-order .cart-items{padding:0 var(--edge);gap:0}
 .tf-order .cart-item{border:0;border-bottom:1px solid #efdee2;grid-template-columns:clamp(78px,23vw,108px) minmax(0,1fr);padding:20px 0;gap:14px}

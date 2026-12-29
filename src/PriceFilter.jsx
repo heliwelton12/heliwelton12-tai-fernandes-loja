@@ -3,7 +3,7 @@ import { formatBRL } from './lib/orderMessage'
 import { priceCents } from './lib/catalogFilters'
 import './price-filter.css'
 
-export default function PriceFilter({ maximum, filters, setFilters }) {
+export default function PriceFilter({ maximum, filters, setFilters, onShowResults }) {
   const [low, setLow] = useState(filters.minPrice ?? 0)
   const [high, setHigh] = useState(filters.maxPrice ?? maximum)
   const [top, setTop] = useState('high')
@@ -13,10 +13,14 @@ export default function PriceFilter({ maximum, filters, setFilters }) {
   const invalid = low === '' || high === '' || min < 0 || max > limit || min > max
   function apply(event) {
     event.preventDefault()
-    if (invalid) return
+    if (invalid) {
+      event.currentTarget.querySelector('input[type="number"]').focus()
+      return
+    }
     setFilters(old => ({ ...old, minPrice: min ? min/100 : null, maxPrice: max === limit ? null : max/100 }))
+    if (event.nativeEvent.submitter?.name === 'show-results') onShowResults()
   }
-  return <form className="tf-price" onSubmit={apply} aria-label="Filtrar por preço">
+  return <form id="tf-price-form" className="tf-price" onSubmit={apply} aria-label="Filtrar por preço">
     <strong>Filtrar por preço</strong>
     <div className="tf-price-track" style={{'--from': (invalid ? 0 : min/limit*100)+'%', '--to': (invalid ? 100 : max/limit*100)+'%'}}>
       <input type="range" min="0" max={limit} step="1" value={invalid ? 0 : min}

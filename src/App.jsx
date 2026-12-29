@@ -1511,7 +1511,7 @@ useEffect(() => {
             <button
               className={`header-action bag-action ${cartPulse ? 'pulse' : ''}`}
               type="button"
-              onClick={() => setCartOpen(true)}
+              onClick={() => { setToast(""); setCartOpen(true) }}
               aria-label={`Abrir sacola (${cartCount} ${cartCount === 1 ? "item" : "itens"}), subtotal ${formatBRL(cartTotal)}`}
             >
               <Icon name="bag" size={23} />

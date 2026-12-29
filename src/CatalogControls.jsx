@@ -31,7 +31,7 @@ export default function CatalogControls({ products, filters, search, setFilters,
           </select>
         </label>
         {maximum > 0 && <PriceFilter key={[maximum,reset,filters.minPrice,filters.maxPrice].join('-')}
-          maximum={maximum} filters={filters} setFilters={setFilters} />}
+          maximum={maximum} filters={filters} setFilters={setFilters} onShowResults={() => setExpanded(false)} />}
         {category !== "Sex Shop" && (
           <fieldset className="tf-filter-choice-group">
             <legend>Tamanho</legend>
@@ -59,7 +59,11 @@ export default function CatalogControls({ products, filters, search, setFilters,
           </select>
         </label>
         <div className="tf-filter-mobile-bottom">
-          <button type="button" onClick={() => setExpanded(false)}>Mostrar {count} {count === 1 ? 'produto' : 'produtos'}</button>
+          {maximum > 0 ? (
+            <button type="submit" form="tf-price-form" name="show-results">Aplicar filtros e ver produtos</button>
+          ) : (
+            <button type="button" onClick={() => setExpanded(false)}>Mostrar {count} {count === 1 ? 'produto' : 'produtos'}</button>
+          )}
         </div>
       </div>
     </aside>
