@@ -1,3 +1,4 @@
+import GuideEditor from './GuideEditor'
 import AdminArticles from './AdminArticles'
 import CategoryPageEditor from './CategoryPageEditor'
 import AdminOverview from './AdminOverview'
@@ -1903,6 +1904,7 @@ export default function AdminApp() {
             </button>
           </form>
 
+          <GuideEditor products={products} />
           <CategoryPageEditor categories={categories} optimize={optimizeImageFile} />
 
           <div className="admin-category-covers">

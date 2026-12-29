@@ -1,5 +1,10 @@
 # Changelog
 
+## 28/12/2026 — guia de medidas
+
+- Ajuda abre um guia ilustrado com consulta por peça. Em Loja, a administração pode cadastrar medidas e equivalências do fornecedor. Migração product_size_guides aplicada sem valores iniciais.
+- Build concluído e fluxos de gravação simulada, consulta, WhatsApp e tabela vazia testados localmente em 320, 390 e 1366 px.
+
 ## 28/12/2026 — gestão de conteúdos
 
 - Nova aba Conteúdos com criação, prévia, edição, troca de capa e exclusão confirmada. A migração store_articles.sql já foi aplicada e preservou os cinco guias.

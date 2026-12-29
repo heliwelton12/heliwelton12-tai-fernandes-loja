@@ -1,3 +1,4 @@
+import SizeGuide from './SizeGuide'
 import { useEffect, useRef, useState } from 'react'
 import './store-guide.css'
 
@@ -9,12 +10,7 @@ function helpTopics(store, payments) {
   if (store.pickup_enabled) shipping.push(['Retirada', store.pickup_note])
   shipping.push(['Antes de fechar o pedido', 'Confirme pelo WhatsApp as opções para sua região, o prazo e o valor total antes de pagar.'])
   return [
-    { title: 'Guia de medidas', steps: [
-      ['Como medir', 'Use uma fita métrica em centímetros. Mantenha a fita paralela ao chão, encostada no corpo sem apertar.'],
-      ['Busto e abaixo do busto', 'Meça ao redor da parte mais cheia dos seios. Depois, tire outra medida logo abaixo deles, onde fica a faixa do sutiã.'],
-      ['Cintura e quadril', 'Meça a cintura na parte mais estreita do tronco. Para o quadril, passe a fita pela parte mais larga, incluindo o bumbum.'],
-      ['Qual tamanho escolher?', 'A modelagem varia entre marcas. Diga à Tai o nome da peça e peça a tabela daquele modelo para comparar com suas medidas.'],
-    ] },
+    { title: 'Guia de medidas', sizing: true },
     { title: 'Entrega e retirada', steps: shipping },
     { title: 'Formas de pagamento', steps: [
       ['Opções na sacola', payments.join(' • ')],
@@ -39,7 +35,7 @@ function helpTopics(store, payments) {
   ]
 }
 
-export function Reader({ item, close, phone }) {
+export function Reader({ item, close, phone, products }) {
   const dialog = useRef(null)
   useEffect(() => {
     const el = dialog.current
@@ -51,7 +47,7 @@ export function Reader({ item, close, phone }) {
       if (el.open) el.close()
     }
   }, [])
-  return <dialog ref={dialog} className="tf-reader" aria-labelledby="guide-title"
+  return <dialog ref={dialog} className={item.sizing ? 'tf-reader tg-dialog' : 'tf-reader'} aria-labelledby="guide-title"
     onClose={e => { if (!e.currentTarget.open) close() }}
     onClick={e => { if (e.target === e.currentTarget) dialog.current.close() }}>
     <div>
@@ -61,20 +57,22 @@ export function Reader({ item, close, phone }) {
       </div>
       <article>
         <h2 id="guide-title">{item.title}</h2>
+        {item.sizing ? <SizeGuide products={products} phone={phone} /> : <>
         {item.steps.map(([title, copy], index) => <section key={index}>{title && <h3>{title}</h3>}<p>{copy}</p></section>)}
         <a href={'https://wa.me/' + phone + '?text=' + encodeURIComponent('Olá, Tai! Vim pelo site e tenho uma dúvida sobre ' + item.title + '.')} target="_blank" rel="noreferrer">Falar com a Tai no WhatsApp ↗</a>
+        </>}
       </article>
     </div>
   </dialog>
 }
 
-export function StoreHelp({ store, payments, phone }) {
+export function StoreHelp({ store, payments, phone, products = [] }) {
   const [selected, setSelected] = useState(null)
   return <>
     <h3>Ajuda</h3>
     {helpTopics(store, payments).map(item => <button type="button" key={item.title}
       onClick={() => setSelected(item)}>{item.title}</button>)}
-    {selected && <Reader item={selected} phone={phone} close={() => setSelected(null)} />}
+    {selected && <Reader products={products} item={selected} phone={phone} close={() => setSelected(null)} />}
   </>
 }
 

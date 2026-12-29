@@ -1,0 +1,28 @@
+dialog.tf-reader.tg-dialog { width:min(704px,94vw) }
+.tg-dialog .tg { font:400 15px/1.5 'DM Sans',sans-serif; color:#533840 }
+.tg-dialog .tg > p:first-child { margin-top:12px }
+.tg-steps { margin-top:20px; padding:18px; background:#fff5f6; border-radius:16px; display:grid; grid-template-columns:30% 1fr; align-items:center; gap:16px }
+.tg-form { width:100% }
+.tg-steps ol { margin:0; padding:0; list-style:none; counter-reset:step }
+.tg-steps li { position:relative; padding-left:33px; font-size:14px }
+.tg-steps li + li { margin-top:14px }
+.tg-steps li:before { counter-increment:step; content:counter(step); position:absolute; left:0; width:24px; text-align:center; font:600 13px/24px sans-serif; color:white; border-radius:50%; background:#8f304e }
+.tg-steps strong { display:block; color:#8f304e; font-size:16px }
+.tg-dialog .tg h3 { font:600 24px/1.2 var(--tf-serif,serif); margin:24px 0 10px }
+.tg select { width:100%; margin:14px 0; padding:12px; font-size:16px; background:white; color:#442932; border:1px solid #cfaab4; border-radius:10px }
+.tg table { width:100%; border-collapse:collapse; font-size:14px; text-align:center; table-layout:fixed }
+.tg caption { font-weight:600; margin:14px 0 8px; text-align:left }
+.tg :is(th,td) { padding:10px 3px; border-bottom:1px solid #edd9df; overflow-wrap:anywhere }
+.tg thead { background:#fae7eb; color:#84324b }
+.tg details { padding:13px 0; border-bottom:1px solid #edd9df }
+.tg summary { cursor:pointer; font-weight:600 }
+.tg-dialog .tg details p { margin-top:9px }
+.tg-dialog .tg a { color:white; background:#91324f; border-radius:24px; padding:12px 18px; text-decoration:none }
+.tg-editor > label { margin-top:16px }
+.tg-editor .tg-fields { grid-template-columns:repeat(auto-fit,minmax(104px,1fr)); margin:14px 0 }
+.tg-fields legend { padding:8px 0; color:#8f304e; font-weight:600 }
+@media(max-width:530px){
+ .tg-steps { grid-template-columns:1fr; padding:14px }
+ .tg-form { height:156px }
+ .tg table { font-size:12px }
+}
