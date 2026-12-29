@@ -431,6 +431,18 @@ function App() {
     connected: backendConnected,
   } = useCatalogProducts(staticCatalogProducts)
 
+  const pendingGuideLink = useRef(window.location.hash === '#conteudos')
+  useEffect(() => {
+    if (!pendingGuideLink.current || catalogLoading) return
+    const frame = requestAnimationFrame(() => {
+      pendingGuideLink.current = false
+      if (window.location.hash === '#conteudos') {
+        document.getElementById('conteudos')?.scrollIntoView({ behavior: 'instant' })
+      }
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [catalogLoading])
+
   const { settings: storeSettings } = useStoreSettings()
 useEffect(() => {
   let alive = true
