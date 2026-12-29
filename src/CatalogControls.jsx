@@ -1,8 +1,11 @@
+import PriceFilter from './PriceFilter'
 import { useState } from 'react'
 import { displaySizes, getFilterOptions, hasCatalogFilters } from './lib/catalogFilters'
 
 export default function CatalogControls({ products, filters, search, setFilters, setSearch, clear, count, category }) {
   const [expanded, setExpanded] = useState(false)
+  const [reset, setReset] = useState(0)
+  const maximum = products.reduce((max,p) => Math.max(max,Number(p.price) || 0), 0)
   const { sizes, colors } = getFilterOptions(products)
   const change = (key) => (event) => setFilters((current) => ({ ...current, [key]: event.target.value }))
   const active = hasCatalogFilters(filters, search)
@@ -13,7 +16,7 @@ export default function CatalogControls({ products, filters, search, setFilters,
         <span>{expanded ? 'Ocultar filtros' : 'Filtrar e ordenar'}</span><span>{expanded ? '−' : '+'}</span>
       </button>
       <div id="tf-filter-panel" className={`tf-filter-panel ${expanded ? 'is-expanded' : ''}`}>
-        <div className="tf-filter-title"><h2>Filtrar por</h2>{resetVisible && <button type="button" onClick={clear}>Limpar</button>}</div>
+        <div className="tf-filter-title"><h2>Filtrar por</h2>{resetVisible && <button type="button" onClick={() => { clear(); setReset(n=>n+1) }}>Limpar</button>}</div>
         <label className="catalog-v2-search">
           <span>Buscar</span>
           <input type="search" aria-label={`Buscar em ${category}`} value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Nome do produto" />
@@ -27,6 +30,8 @@ export default function CatalogControls({ products, filters, search, setFilters,
             <option value="name">Nome (A–Z)</option>
           </select>
         </label>
+        {maximum > 0 && <PriceFilter key={[maximum,reset,filters.minPrice,filters.maxPrice].join('-')}
+          maximum={maximum} filters={filters} setFilters={setFilters} />}
         {category !== "Sex Shop" && (
           <fieldset className="tf-filter-choice-group">
             <legend>Tamanho</legend>

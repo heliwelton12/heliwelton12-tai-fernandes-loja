@@ -1,3 +1,5 @@
+import IntimateDetails from './IntimateDetails'
+import { withProductCopy, isIntimate, detailRows } from './lib/intimateCatalog'
 import { useArticles } from './lib/articles'
 import { CareGuides, StoreHelp } from './StoreGuide'
 import { CategoryIntro, pageContent, useCategoryPages, usePageMeta } from './CategoryIntro'
@@ -238,7 +240,7 @@ const realProducts = [
   },
 ]
 
-const staticCatalogProducts = [...realProducts, ...demoProducts]
+const staticCatalogProducts = [...realProducts, ...demoProducts].map(withProductCopy)
 
 
 const DEFAULT_CATEGORIES = [
@@ -1828,7 +1830,7 @@ useEffect(() => {
 
           <div className="tf-catalog-layout">
           <CatalogControls
-            key={activeCategory}
+            key={activeCategory + pajamaAudience}
             products={categoryCatalog}
             filters={catalogFilters}
             search={search}
@@ -1842,7 +1844,7 @@ useEffect(() => {
           <div className="tf-catalog-results">
           <div className="tf-result-heading"><span role="status">{productList.length} {productList.length === 1 ? 'produto' : 'produtos'}</span></div>
           {productList.length ? (
-            <div className="products-grid category-products-grid">
+            <div className={`products-grid category-products-grid ${activeCategorySlug === 'sex-shop' ? 'ti-grid' : ''}`}>
               {productList.map((product) => (
                 <article className="product-card" key={product.id}>
                   <div className={`product-media ${product.image ? 'has-photo' : `tone-${product.tone}`}`}>
@@ -1874,6 +1876,9 @@ useEffect(() => {
                     <p className="product-category">{product.category}</p>
                     <h3><button type="button" className="tf-product-title" onClick={() => openPreview(product)}>{product.name}</button></h3>
 
+                    {isIntimate(product) && product.description && (
+                      <p className="ti-summary">{detailRows(product.description)[0]?.[1]}</p>
+                    )}
                     <div className="price-row">
                       <strong>{formatBRL(product.price)}</strong>
                       {product.oldPrice && <del>{formatBRL(product.oldPrice)}</del>}
@@ -1954,7 +1959,7 @@ useEffect(() => {
           ) : hasCatalogFilters(catalogFilters, search) ? (
             <div className="category-empty catalog-v2-empty">
               <h2>Nenhum produto encontrado</h2>
-              <p>Experimente outras opções de tamanho, cor ou busca.</p>
+              <p>Ajuste a faixa de preço, a busca ou os outros filtros.</p>
               <button type="button" onClick={clearCatalogFilters}>Limpar filtros</button>
             </div>
           ) : (
@@ -2556,6 +2561,7 @@ useEffect(() => {
                 </div>
               )}
 
+              {isIntimate(previewProduct) && <IntimateDetails product={previewProduct} />}
               <div className="tf-choices">
                 {hasSizeOptions(previewProduct) && (
                   <fieldset>
@@ -2621,7 +2627,7 @@ useEffect(() => {
                     ? '✓ Adicionado'
                     : 'Adicionar à sacola'}
               </button>
-              {previewProduct.description && (
+              {!isIntimate(previewProduct) && previewProduct.description && (
                 <details className="tf-piece" key={previewProduct.id}>
                   <summary>Detalhes da peça</summary>
                   <p>{previewProduct.description}</p>

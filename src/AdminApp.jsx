@@ -1,3 +1,4 @@
+import { withProductCopy } from './lib/intimateCatalog'
 import GuideEditor from './GuideEditor'
 import AdminArticles from './AdminArticles'
 import CategoryPageEditor from './CategoryPageEditor'
@@ -817,7 +818,7 @@ export default function AdminApp() {
       return
     }
 
-    setProducts(data || [])
+    setProducts((data || []).map(withProductCopy))
   }
 
   async function loadStoreSettings() {
@@ -1043,7 +1044,7 @@ export default function AdminApp() {
           ? products.find((item) => item.id === form.id)?.slug || slugify(form.name)
           : `${slugify(form.name)}-${Date.now().toString().slice(-6)}`,
         category_id: form.categoryId,
-        description: form.description.trim() || null,
+        description: isSexShopForm ? form.description.trim() : form.description.trim() || null,
         price: Number(String(form.price).replace(',', '.')),
         status: form.status,
         is_new: form.isNew,
@@ -1554,13 +1555,14 @@ export default function AdminApp() {
               </label>
 
               <label className="admin-field admin-field-full">
-                <span>Descrição</span>
+                <span>{isSexShopForm ? "Descrição e funções" : "Descrição"}</span>
                 <textarea
                   rows="4"
                   value={form.description}
                   onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))}
-                  placeholder="Informações do produto"
+                  placeholder={isSexShopForm ? 'Função: …\nControles: …\nAlimentação: …' : 'Informações do produto'}
                 />
+                {isSexShopForm && <small>Use uma linha por característica, como “Alimentação: 1 pilha AA”. A primeira linha também aparece no cartão. Use uma foto limpa como capa e deixe os detalhes técnicos nas fotos seguintes.</small>}
               </label>
             </div>
 

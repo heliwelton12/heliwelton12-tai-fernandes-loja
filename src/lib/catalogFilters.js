@@ -3,6 +3,8 @@ export const DEFAULT_CATALOG_FILTERS = Object.freeze({
   color: '',
   availability: '',
   sort: 'recent',
+  minPrice: null,
+  maxPrice: null,
 })
 
 export function normalizeSearch(value) {
@@ -46,12 +48,16 @@ export function matchesSearch(product, search) {
   return query.split(/\s+/).every((word) => haystack.includes(word))
 }
 
+export const priceCents = value => Math.round(Number(value) * 100)
+
 export function hasCatalogFilters(filters, search = '') {
-  return Boolean(filters.size || filters.color || filters.availability || search.trim())
+  return Boolean(filters.minPrice != null || filters.maxPrice != null || filters.size || filters.color || filters.availability || search.trim())
 }
 
 export function filterCatalog(products, filters = DEFAULT_CATALOG_FILTERS, search = '') {
   const result = products.filter((product) => {
+    if (filters.minPrice != null && priceCents(product.price) < priceCents(filters.minPrice)) return false
+    if (filters.maxPrice != null && priceCents(product.price) > priceCents(filters.maxPrice)) return false
     if (!matchesSearch(product, search)) return false
     if (filters.availability === 'available' && isSoldOut(product)) return false
     if (filters.availability === 'sold_out' && !isSoldOut(product)) return false

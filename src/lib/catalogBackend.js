@@ -1,3 +1,4 @@
+import { withProductCopy } from './intimateCatalog'
 import { useEffect, useState } from 'react'
 import {
   supabaseConfigured,
@@ -96,7 +97,7 @@ export async function fetchCatalogProducts() {
     data = await supabaseRest(`products?${params}`)
   }
 
-  return (data || []).map(mapProduct)
+  return (data || []).map(row => mapProduct(withProductCopy(row)))
 }
 
 export function useCatalogProducts(fallbackProducts) {

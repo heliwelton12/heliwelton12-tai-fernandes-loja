@@ -1,5 +1,10 @@
 # Changelog
 
+## 28/12/2026 — preço e detalhes do Sex Shop
+
+- Controle de faixa com centavos integrado aos filtros em todas as categorias. Grade quadrada e informações por linha nas fichas do Sex Shop. Textos iniciais dos quatro produtos aplicados na vitrine e no editor, sem sobrescrever os dados existentes.
+- Build, testes da faixa e navegação local com catálogo de demonstração a 390 e 1366 px. Fotos originais preservadas.
+
 ## 28/12/2026 — guia de medidas
 
 - Ajuda abre um guia ilustrado com consulta por peça. Em Loja, a administração pode cadastrar medidas e equivalências do fornecedor. Migração product_size_guides aplicada sem valores iniciais.
