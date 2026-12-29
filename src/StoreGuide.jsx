@@ -39,8 +39,11 @@ function helpTopics(store, payments) {
   ]
 }
 
-export function Reader({ item, close, phone, products }) {
+export function Reader({ item, close, phone, products, story = false }) {
   const dialog = useRef(null)
+  const [failed, setFailed] = useState(false)
+  const photo = story && !failed && articleImage(item.cover)
+  const title = <h2 id="guide-title">{item.title || 'Sem título'}</h2>
   useEffect(() => {
     const el = dialog.current
     const previous = document.body.style.overflow
@@ -51,16 +54,19 @@ export function Reader({ item, close, phone, products }) {
       if (el.open) el.close()
     }
   }, [])
-  return <dialog ref={dialog} className={item.sizing ? 'tf-reader tg-dialog' : 'tf-reader'} aria-labelledby="guide-title"
+  return <dialog ref={dialog} className={story ? 'tf-reader tf-story' : item.sizing ? 'tf-reader tg-dialog' : 'tf-reader'} aria-labelledby="guide-title"
     onClose={e => { if (!e.currentTarget.open) close() }}
     onClick={e => { if (e.target === e.currentTarget) dialog.current.close() }}>
     <div>
       <div className="tf-reader-bar">
-        <span>{item.tag || 'Ajuda'}</span>
+        <span>{item.tag || (story ? 'Conteúdo' : 'Ajuda')}</span>
         <CloseButton aria-label="Fechar leitura" onClick={() => dialog.current.close()} />
       </div>
       <article>
-        <h2 id="guide-title">{item.title}</h2>
+        {photo ? <div className="tf-story-intro">
+          <img alt="" width="1200" height="700" src={photo} onError={() => setFailed(true)} />
+          {title}
+        </div> : title}
         {item.sizing ? <SizeGuide products={products} phone={phone} /> : <>
         {item.steps.map(([title, copy], index) => <section key={index}>{title && <h3>{title}</h3>}<p>{copy}</p></section>)}
         <a href={'https://wa.me/' + phone + '?text=' + encodeURIComponent('Olá, Tai! Vim pelo site e tenho uma dúvida sobre ' + item.title + '.')} target="_blank" rel="noreferrer">Falar com a Tai no WhatsApp ↗</a>
@@ -107,12 +113,12 @@ export function CareGuides({ phone, articles }) {
         return <button type="button" key={item.id || item.tag} onClick={() => setSelected(item)}>
           <span className="tf-guides-photo">
             {src && <img width="1200" height="700" loading="lazy" alt="" src={src} onError={e => { e.target.hidden = true }} />}
-            <small>{item.tag}</small>
           </span>
+          <small>{item.tag}</small>
           <strong>{item.title}</strong>
         </button>
       })}
     </div>
-    {selected && <Reader item={selected} phone={phone} close={() => setSelected(null)} />}
+    {selected && createPortal(<Reader story item={selected} phone={phone} close={() => setSelected(null)} />, document.body)}
   </section>
 }

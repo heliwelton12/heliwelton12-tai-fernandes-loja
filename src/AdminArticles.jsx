@@ -182,11 +182,11 @@ export default function AdminArticles({ active, optimize, phone }) {
         {message && <p role="status">{message}</p>}
         <div className="ta-actions">
           <button type="submit" className="ta-primary">{busy ? 'Salvando…' : draft.id ? 'Salvar alterações' : 'Publicar conteúdo'}</button>
-          <button type="button" onClick={() => setReading(true)}>Prévia do texto</button>
+          <button type="button" onClick={() => setReading(true)}>Prévia do conteúdo</button>
           <button type="button" onClick={() => edit(null)}>Cancelar</button>
         </div>
       </fieldset>
     </form>}
-    {reading && draft && <Reader item={draft} phone={phone} close={() => setReading(false)} />}
+    {reading && draft && <Reader story item={{ ...draft, cover: src }} phone={phone} close={() => setReading(false)} />}
   </section>
 }
