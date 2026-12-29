@@ -1562,7 +1562,7 @@ export default function AdminApp() {
                   onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))}
                   placeholder={isSexShopForm ? 'Função: …\nControles: …\nAlimentação: …' : 'Informações do produto'}
                 />
-                {isSexShopForm && <small>Use uma linha por característica, como “Alimentação: 1 pilha AA”. A primeira linha também aparece no cartão. Use uma foto limpa como capa e deixe os detalhes técnicos nas fotos seguintes.</small>}
+                {isSexShopForm && <small>Use uma linha por característica, como “Alimentação: 1 pilha AA”. A primeira linha também aparece no cartão. A vitrine mostra só a foto principal e os vídeos. Prefira uma foto sem textos.</small>}
               </label>
             </div>
 

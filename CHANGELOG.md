@@ -1,5 +1,9 @@
 # Changelog
 
+## 28/12/2026 — galeria do Sex Shop
+
+- Uma foto principal e os vídeos cadastrados. Imagens técnicas preservadas no painel, fora da galeria e do hover. As outras categorias mantêm as fotos adicionais.
+
 ## 28/12/2026 — fotos de referência
 
 - Capas enviadas para Rabbit Jelly, Varinha Mágica e SUC-01, com fotos técnicas e vídeos preservados na galeria. Os títulos dos links e as fotos orientaram as descrições. Sem alterações em preços, variantes ou estoque.

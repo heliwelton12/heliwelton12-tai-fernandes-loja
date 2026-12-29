@@ -16,7 +16,7 @@ const defaults = {
     originalName: 'Vibrador lilás multivelocidade',
     photo: 'rabbit-jelly',
     originalPhoto: '507b4bdc-b87c-49a6-bd19-76a843e8a714',
-    description: 'Função: Vibração com ajuste de velocidade.\nFormato: Haste com estimulador externo lateral.\nAcabamento: Toque macio.\nAlimentação: 1 pilha AA.\nRuído: Modelo descrito como silencioso na imagem do produto.',
+    description: 'Função: Vibração com ajuste de velocidade.\nFormato: Haste com estimulador externo lateral.\nAcabamento: Toque macio.\nAlimentação: 1 pilha AA.\nRuído: Descrito como silencioso na ficha técnica.',
   },
   '43d9f436-0925-4963-b06f-1afd447742bd': {
     name: 'Estimulador por sucção SUC-01',
@@ -53,14 +53,19 @@ export function detailRows(text = '') {
   })
 }
 
-// Use the supplied cover only while the original gallery photo is still the main one.
+// Uma foto na vitrine do Sex Shop. Os arquivos originais permanecem no painel.
 export function withStoreCover(product) {
+  if (!isIntimate(product)) return product
   const local = /^sexshop-0[1-4]$/.test(product.id)
   const info = defaults[local ? localIds[Number(product.id.slice(-1)) - 1] : product.id]
-  if (!info?.photo || !isIntimate(product)) return product
-  const media = product.media?.length ? product.media : [{ type: 'image', src: product.image }]
-  if (!local && media.find(m => m.type === 'image')?.id !== info.originalPhoto) return product
-  const image = '/products/' + info.photo + '.webp'
-  const gallery = [{ type: 'image', src: image, isCover: true }, ...media.map(m => ({ ...m, isCover: false }))]
-  return { ...product, image, images: gallery.filter(m => m.type === 'image').map(m => m.src), media: gallery }
+  const media = product.media || []
+  const first = media.find(m => m.type === 'image' && m.src)
+  const useSupplied = info?.photo && (local || first?.id === info.originalPhoto)
+  const image = useSupplied ? '/products/' + info.photo + '.webp'
+    : first?.src || product.image || product.images?.[0] || ''
+  const gallery = image ? [{ ...first, type: 'image', src: image, isCover: true }] : []
+  const videos = media.filter(m => m.type === 'video' && m.src)
+  if (!videos.length && product.video) videos.push({ type: 'video', src: product.video })
+  gallery.push(...videos.map(video => ({ ...video, isCover: false })))
+  return { ...product, image, images: image ? [image] : [], media: gallery }
 }
