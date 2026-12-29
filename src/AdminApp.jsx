@@ -1,3 +1,4 @@
+import CategoryPageEditor from './CategoryPageEditor'
 import AdminOverview from './AdminOverview'
 import PhotoFields from './PhotoFields'
 import {initialLink, linkError} from './lib/photoColors'
@@ -1895,6 +1896,8 @@ export default function AdminApp() {
               {settingsSaving ? 'Salvando configurações…' : 'Salvar configurações da loja'}
             </button>
           </form>
+
+          <CategoryPageEditor categories={categories} optimize={optimizeImageFile} />
 
           <div className="admin-category-covers">
             <div className="admin-settings-block-title">

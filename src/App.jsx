@@ -1,3 +1,4 @@
+import { CategoryIntro, pageContent, useCategoryPages, usePageMeta } from './CategoryIntro'
 import PieceAssistant from "./PieceAssistant"
 import { buildOrderUrl, formatBRL } from './lib/orderMessage.js'
 import { photoColor, photoIndex, photoLabel } from './lib/photoColors.js'
@@ -565,6 +566,10 @@ useEffect(() => {
   )
 
   const activeCategorySlug = activeCategoryRecord?.slug || ''
+
+  const pages = useCategoryPages()
+  const page = pageContent(activeCategoryRecord || { slug: 'all' }, pages[activeCategoryRecord?.id || 'all'])
+  usePageMeta(activeCategory, page)
 
   const customerCatalogProducts = useMemo(() => {
     const source = SHOW_DEMO_PRODUCTS
@@ -1301,7 +1306,7 @@ useEffect(() => {
 
   return (
     <div className="site">
-      <PieceAssistant store={storeSettings} payments={paymentOptions} phone={whatsappNumber}
+      <PieceAssistant greeting={activeCategory ? page.greeting : undefined} store={storeSettings} payments={paymentOptions} phone={whatsappNumber}
         products={customerCatalogProducts} onOpen={openRecommendation} launcher={launcher}
         hidden={!!previewProduct || cartOpen || menuOpen || favoritesOpen || accountOpen || adultGateOpen}/>
       <header className={`header ${headerCompact ? 'compact' : ''}`}>
@@ -1675,6 +1680,9 @@ useEffect(() => {
             <h2>{newestProducts.some(product => product.isNew) ? 'Novidades' : 'Destaques da loja'}</h2>
           </div>
 
+          {newestProducts.some(product => product.isNew) && (
+            <CategoryIntro page={pageContent({ slug: 'new' }, pages.new)} />
+          )}
           <div className="new-arrivals-grid">
             {newestProducts.map((product) => (
               <article className="new-arrival-card" key={`new-${product.id}`}>
@@ -1774,13 +1782,7 @@ useEffect(() => {
             </nav>
             <div className="category-page-heading">
               <h1>{activeCategory}</h1>
-              <p>{activeCategory === ALL_PRODUCTS_CATEGORY
-                ? 'Explore nossa seleção de moda íntima e encontre suas peças favoritas.'
-                : activeCategorySlug === 'pijamas'
-                  ? 'Escolha entre modelos femininos, masculinos e infantis.'
-                  : activeCategorySlug === 'sex-shop'
-                    ? 'Produtos selecionados com discrição e atendimento pelo WhatsApp.'
-                    : activeCategoryRecord?.subtitle || 'Confira os produtos disponíveis nesta categoria.'}</p>
+              <CategoryIntro key={activeCategory} page={page} cover={activeCategoryRecord?.image} />
             </div>
           </div>
 
