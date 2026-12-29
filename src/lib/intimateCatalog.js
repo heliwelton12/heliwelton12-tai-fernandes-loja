@@ -5,16 +5,25 @@ const defaults = {
     description: 'Função: Sucção para estimulação externa do clitóris.\nFormato: Corpo arredondado com abertura central em forma de rosa.\nControle: Botão frontal.',
   },
   'cb18bd84-8b96-48b6-b4eb-c0602924368e': {
-    name: 'Vibrador feminino Varinha Mágica',
-    description: 'Função: Vibração com cabeça arredondada.\nModos: 20 padrões de vibração.\nVelocidades: 8 níveis de intensidade.\nControles: Botões no cabo para alternar modos e ajustar a velocidade.',
+    name: 'Massageador Varinha Mágica recarregável',
+    originalName: 'Vibrador Feminino Varinha Mágica',
+    photo: 'varinha-magica',
+    originalPhoto: '5c557380-26d4-4de6-bc11-432bae66efb9',
+    description: 'Função: Vibração com 20 modos e 8 velocidades.\nMaterial: Silicone macio.\nAlimentação: Recarregável.\nFormato: Portátil, com cabeça arredondada.\nControles: Botões no cabo para alternar modos e ajustar a velocidade.',
   },
   'adb0891a-8246-4497-8019-604db2d95e0d': {
-    name: 'Vibrador lilás multivelocidade',
-    description: 'Função: Vibração com ajuste de velocidade.\nAcabamento: Toque macio.\nAlimentação: 1 pilha AA.\nRuído: Modelo descrito como silencioso na imagem do produto.',
+    name: 'Vibrador Rabbit Jelly lilás',
+    originalName: 'Vibrador lilás multivelocidade',
+    photo: 'rabbit-jelly',
+    originalPhoto: '507b4bdc-b87c-49a6-bd19-76a843e8a714',
+    description: 'Função: Vibração com ajuste de velocidade.\nFormato: Haste com estimulador externo lateral.\nAcabamento: Toque macio.\nAlimentação: 1 pilha AA.\nRuído: Modelo descrito como silencioso na imagem do produto.',
   },
   '43d9f436-0925-4963-b06f-1afd447742bd': {
-    name: 'Estimulador por sucção para clitóris e mamilos',
-    description: 'Função: Sucção localizada para clitóris e mamilos.\nControles: Três botões no corpo do aparelho.\nAlimentação: Recarga por cabo USB.\nFormato: Cabo curvo e bocal transparente.',
+    name: 'Estimulador por sucção SUC-01',
+    originalName: 'Vibrador Estimulador Sugador de Clitóris e Mamilo',
+    photo: 'suc-01',
+    originalPhoto: '7d492f37-a180-4d2d-a5c0-fd3095a037a9',
+    description: 'Função: 10 frequências de sucção.\nIndicação: Estimulação externa de clitóris e mamilos.\nControles: Três botões no corpo do aparelho.\nAlimentação: Recarga por cabo USB.\nFormato: Cabo curvo e bocal transparente.\nCores: Foto ilustrativa. Confirme a cor disponível com a Tai antes de finalizar.',
   },
 }
 const localIds = Object.keys(defaults)
@@ -26,7 +35,7 @@ export function withProductCopy(product) {
   const generic = /^Produto Sex Shop 0[1-4]$/i.test(product.name)
   return {
     ...product,
-    name: generic ? info.name : product.name,
+    name: generic || product.name === info.originalName ? info.name : product.name,
     description: product.description ?? info.description,
   }
 }
@@ -42,4 +51,16 @@ export function detailRows(text = '') {
       ? [line.slice(0,colon).trim(),line.slice(colon+1).trim()]
       : ['',line]
   })
+}
+
+// Use the supplied cover only while the original gallery photo is still the main one.
+export function withStoreCover(product) {
+  const local = /^sexshop-0[1-4]$/.test(product.id)
+  const info = defaults[local ? localIds[Number(product.id.slice(-1)) - 1] : product.id]
+  if (!info?.photo || !isIntimate(product)) return product
+  const media = product.media?.length ? product.media : [{ type: 'image', src: product.image }]
+  if (!local && media.find(m => m.type === 'image')?.id !== info.originalPhoto) return product
+  const image = '/products/' + info.photo + '.webp'
+  const gallery = [{ type: 'image', src: image, isCover: true }, ...media.map(m => ({ ...m, isCover: false }))]
+  return { ...product, image, images: gallery.filter(m => m.type === 'image').map(m => m.src), media: gallery }
 }

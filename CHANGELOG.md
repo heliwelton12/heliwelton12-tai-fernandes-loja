@@ -1,5 +1,9 @@
 # Changelog
 
+## 28/12/2026 — fotos de referência
+
+- Capas enviadas para Rabbit Jelly, Varinha Mágica e SUC-01, com fotos técnicas e vídeos preservados na galeria. Os títulos dos links e as fotos orientaram as descrições. Sem alterações em preços, variantes ou estoque.
+
 ## 28/12/2026 — preço e detalhes do Sex Shop
 
 - Controle de faixa com centavos integrado aos filtros em todas as categorias. Grade quadrada e informações por linha nas fichas do Sex Shop. Textos iniciais dos quatro produtos aplicados na vitrine e no editor, sem sobrescrever os dados existentes.

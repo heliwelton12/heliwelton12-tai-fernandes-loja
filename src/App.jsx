@@ -1,5 +1,5 @@
 import IntimateDetails from './IntimateDetails'
-import { withProductCopy, isIntimate, detailRows } from './lib/intimateCatalog'
+import { withProductCopy, withStoreCover, isIntimate, detailRows } from './lib/intimateCatalog'
 import { useArticles } from './lib/articles'
 import { CareGuides, StoreHelp } from './StoreGuide'
 import { CategoryIntro, pageContent, useCategoryPages, usePageMeta } from './CategoryIntro'
@@ -240,7 +240,7 @@ const realProducts = [
   },
 ]
 
-const staticCatalogProducts = [...realProducts, ...demoProducts].map(withProductCopy)
+const staticCatalogProducts = [...realProducts, ...demoProducts].map(withProductCopy).map(withStoreCover)
 
 
 const DEFAULT_CATEGORIES = [
