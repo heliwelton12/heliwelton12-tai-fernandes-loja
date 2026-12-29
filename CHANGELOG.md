@@ -1,5 +1,11 @@
 # Changelog
 
+## 28/12/2026 — em revisão
+
+- Apresentações de categorias, mini banners e prévia no painel. A migração category_pages.sql já foi aplicada ao Supabase da loja.
+- Ajuda no rodapé e cinco guias na página inicial. As imagens acompanham as capas das categorias.
+- Build local concluído. Com dados simulados, foram testados em Chromium a 390 e 1366 px os cinco artigos e seis tópicos, o fechamento com Esc, os destinos de WhatsApp e a descrição responsiva. Salvamento de banners testado com API simulada. Falta validar o envio autenticado no ambiente de prévia.
+
 ## 26/12/2026 — publicação definitiva e identidade visual
 
 - Versão estável promovida ao ambiente oficial do Cloudflare Pages a partir do commit `5970a66`.

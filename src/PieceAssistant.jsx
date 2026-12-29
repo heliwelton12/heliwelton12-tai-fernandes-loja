@@ -11,7 +11,7 @@ function Mark(){
  </svg>
 }
 
-export default function PieceAssistant({product,store,payments,phone,products,onOpen,launcher,hidden}){
+export default function PieceAssistant({product,store,payments,phone,products,onOpen,launcher,hidden,greeting}){
  const box=useRef(null), log=useRef(null), last=useRef(null)
  const [messages,setMessages]=useState([])
  const [draft,setDraft]=useState('')
@@ -55,7 +55,7 @@ export default function PieceAssistant({product,store,payments,phone,products,on
        <button type="button" aria-label="Fechar conversa" onClick={()=>box.current.close()}>×</button></header>
        {product&&<div className="lia-product"><img alt="" src={product.image}/><b>{product.name}</b></div>}
        <div className="lia-log" role="log" ref={log} aria-live="polite">
-         <p>Oi! Sou a Luna. {product?'O que você quer saber sobre esta peça?':'Posso te ajudar a escolher. Para qual ocasião você procura uma peça?'}</p>
+         <p>{greeting || <>Oi! Sou a Luna. {product?'O que você quer saber sobre esta peça?':'Posso te ajudar a escolher. Para qual ocasião você procura uma peça?'}</>}</p>
          {messages.map(({q,text,contact,cards,filters},i)=><div key={i} ref={i===messages.length-1?last:null}>
            <p className="lia-mine">{q}</p>
            <p>{text}
