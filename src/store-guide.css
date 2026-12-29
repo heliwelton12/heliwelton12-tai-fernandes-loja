@@ -1,7 +1,7 @@
 .tf-guides { padding:clamp(32px,5vw,74px) 6vw; background:#fffafa; color:#422730 }
 .tf-guides-head { display:flex; gap:8px; align-items:center; margin-bottom:20px }
 .tf-guides-head h2,.tf-reader article h2 { font:600 clamp(30px,3vw,46px)/1.08 var(--tf-serif,serif); letter-spacing:-.035em; margin:0 auto 0 0 }
-.tf-guides-head button,.tf-reader-bar button { cursor:pointer; flex:0 0 42px; width:42px; height:42px; border:1px solid #ebd5dc; background:white; border-radius:50%; color:#90374f; font:22px/1 Arial,sans-serif }
+.tf-guides-head button { cursor:pointer; flex:0 0 42px; width:42px; height:42px; border:1px solid #ebd5dc; background:white; border-radius:50%; color:#90374f; font:22px/1 Arial,sans-serif }
 .tf-guides-track { display:grid; grid-auto-flow:column; grid-auto-columns:calc((100% - 36px)/3); gap:18px; overflow-x:auto; scroll-snap-type:x mandatory; scrollbar-width:none; padding:4px 0 8px }
 .tf-guides-track button { display:flex; flex-direction:column; padding:0; overflow:hidden; text-align:left; color:inherit; border:1px solid #f1e1e6; background:white; border-radius:14px; cursor:pointer; scroll-snap-align:start }
 .tf-guides-track button:focus-visible { outline:3px solid #9f405a; outline-offset:-4px }
@@ -13,9 +13,6 @@
 .tf-guides-track button:hover strong { color:#9f405a }
 dialog.tf-reader { position:fixed; inset:0; margin:auto; padding:0; width:min(590px,92vw); max-height:85vh; max-height:85dvh; border:0; border-radius:18px; background:white; color:#422730; overscroll-behavior:contain; overflow:auto; text-align:left }
 .tf-reader::backdrop { background:#2b101b88 }
-.tf-reader-bar button { display:grid; place-items:center; flex-basis:44px; width:44px; height:44px; padding:0; background:#fff8fa }
-.tf-reader-bar button:hover { background:#f8e9ee }
-.tf-reader-bar button:focus-visible { outline:2px solid #9f405a; outline-offset:2px }
 .tf-reader-bar { display:flex; position:sticky; z-index:2; top:0; justify-content:space-between; align-items:center; background:white; padding:12px 22px; border-bottom:1px solid #f6e8ec }
 .tf-reader article { padding:24px clamp(20px,4vw,36px) 32px }
 .tf-reader article h2 { font-size:32px }

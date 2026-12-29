@@ -1,3 +1,4 @@
+import { useConfirmation } from './StoreDialogs'
 import { withProductCopy } from './lib/intimateCatalog'
 import GuideEditor from './GuideEditor'
 import AdminArticles from './AdminArticles'
@@ -159,6 +160,7 @@ function categorySlug(name) {
 }
 
 export default function AdminApp() {
+  const ask = useConfirmation()
   const [session, setSession] = useState(null)
   const [authLoading, setAuthLoading] = useState(true)
   const [adminAllowed, setAdminAllowed] = useState(false)
@@ -521,9 +523,7 @@ export default function AdminApp() {
         return
       }
 
-      const confirmed = window.confirm(
-        `Excluir a categoria “${category.name}”? Essa ação não poderá ser desfeita.`
-      )
+      const confirmed = (await ask('Excluir categoria?', `A categoria “${category.name}” será excluída definitivamente.`, 'Excluir categoria'))
       if (!confirmed) return
 
       const { error: deleteError } = await supabase
@@ -601,9 +601,7 @@ export default function AdminApp() {
     const currentlyVisible = category.is_visible !== false
 
     if (currentlyVisible) {
-      const confirmed = window.confirm(
-        `Ocultar “${category.name}” da loja? Os produtos e a capa serão mantidos e você poderá exibir a categoria novamente quando quiser.`
-      )
+      const confirmed = (await ask('Ocultar categoria?', `“${category.name}” ficará fora da vitrine. Os produtos e a capa serão mantidos. Você poderá exibi-la novamente.`, 'Ocultar'))
       if (!confirmed) return
     }
 
@@ -739,7 +737,7 @@ export default function AdminApp() {
 
   async function removeCategoryCover(category) {
     if (!category.cover_url) return
-    if (!window.confirm(`Remover a capa personalizada de ${category.name}?`)) return
+    if (!(await ask('Remover capa?', `A categoria “${category.name}” perderá a capa personalizada.`, 'Remover capa'))) return
 
     setCategoryCoverSaving((current) => ({ ...current, [category.id]: true }))
     setCategoryCoverMessage('')
@@ -1106,7 +1104,7 @@ export default function AdminApp() {
   }
 
   async function removeMedia(item) {
-    if (!window.confirm('Remover esta mídia do produto?')) return
+    if (!(await ask('Remover mídia?', 'Este arquivo será removido da galeria do produto.', 'Remover'))) return
 
     try {
       if (item.storage_path) {
@@ -1159,9 +1157,7 @@ export default function AdminApp() {
   async function duplicateProduct(product) {
     if (duplicatingProductId) return
 
-    const confirmed = window.confirm(
-      `Duplicar “${product.name}”? A cópia será criada como Oculta para você revisar antes de publicar.`
-    )
+    const confirmed = (await ask('Duplicar produto?', `A cópia de “${product.name}” ficará oculta até você decidir publicá-la.`, 'Criar cópia'))
     if (!confirmed) return
 
     setDuplicatingProductId(product.id)
@@ -1268,7 +1264,7 @@ export default function AdminApp() {
   }
 
   async function deleteProduct(product) {
-    if (!window.confirm(`Excluir “${product.name}” definitivamente?`)) return
+    if (!(await ask('Excluir produto?', `“${product.name}” e os arquivos do produto serão excluídos definitivamente.`, 'Excluir produto'))) return
 
     try {
       const storagePaths = (product.media || [])

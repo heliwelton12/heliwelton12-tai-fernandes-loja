@@ -1,0 +1,38 @@
+body button.tf-close[type="button"][aria-label] {
+  box-sizing:border-box; display:grid; place-items:center; flex:0 0 auto;
+  width:44px; height:44px; padding:0; border:1px solid #ebd5dc;
+  border-radius:50%; background:#fff8fa; color:#90374f; cursor:pointer; touch-action:manipulation;
+}
+body button.tf-close[type="button"][aria-label]:hover { background:#f8e9ee; color:#7a203c }
+body button.tf-close[type="button"][aria-label]:focus-visible,dialog.tf-confirm button:focus-visible { outline:2px solid #9f405a; outline-offset:2px }
+body button.tf-close svg { display:block; width:24px; height:24px; color:inherit; pointer-events:none }
+body button.tf-close.search-clear[aria-label] { width:30px; height:30px; right:6px }
+body button.tf-close.search-clear svg { width:19px; height:19px }
+.site .tf-piece-dialog button.tf-close.product-modal-close { margin-bottom:-44px; left:calc(100% - 54px) }
+.site .home-quick-buy,.site .quick-buy-panel { padding-top:54px }
+.site .adult-gate { position:relative; max-height:90dvh; overflow:auto }
+.adult-gate > .tf-close,.tf-confirm-body > .tf-close { position:absolute; top:14px; right:14px }
+dialog.tf-confirm {
+  position:fixed; inset:0; margin:auto; padding:0; width:min(440px,calc(100vw - 32px));
+  max-height:90dvh; overflow:auto; overscroll-behavior:contain; border:0; border-radius:20px;
+  box-shadow:0 22px 70px #33122030; background:#fffdfd; color:#38242b;
+  font-family:'DM Sans',sans-serif; text-align:left;
+}
+dialog.tf-confirm::backdrop { background:rgb(38 19 28 / 50%); backdrop-filter:blur(3px) }
+.tf-confirm-body { position:relative; padding:26px; overflow-wrap:anywhere }
+.tf-confirm-body h2 { margin:0 40px 14px 0; font:600 27px/1.18 'Playfair Display',Georgia,serif; letter-spacing:-.025em }
+.tf-confirm-body p { margin:0 0 24px; color:#674f58; font-size:15px; line-height:1.55 }
+.tf-confirm-actions { display:flex; gap:10px }
+.tf-confirm-actions button,.site .adult-gate-actions button {
+  flex:1; padding:11px 12px; min-height:46px; border-radius:12px;
+  cursor:pointer; font:600 14px/1.35 'DM Sans',sans-serif; touch-action:manipulation;
+}
+.tf-confirm-actions .tf-keep,.site .adult-cancel { background:white; border:1px solid #dfbdc8; color:#88304c }
+.tf-confirm-actions .tf-accept,.site .adult-confirm { background:#9f405a; border:1px solid #9f405a; color:white }
+.tf-confirm-actions .tf-keep:hover,.site .adult-cancel:hover { background:#fff1f6 }
+.tf-confirm-actions .tf-accept:hover,.site .adult-confirm:hover { background:#842e48 }
+@media(max-width:480px) {
+  .tf-confirm-body { padding:24px 20px 20px }
+  .tf-confirm-body h2 { font-size:24px; margin-right:46px }
+  .tf-confirm-actions { flex-direction:column }
+}

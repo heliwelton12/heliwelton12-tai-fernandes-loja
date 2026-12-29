@@ -1,3 +1,4 @@
+import { CloseButton } from './StoreDialogs'
 import { createPortal } from 'react-dom'
 import SizeGuide from './SizeGuide'
 import { useEffect, useRef, useState } from 'react'
@@ -56,11 +57,7 @@ export function Reader({ item, close, phone, products }) {
     <div>
       <div className="tf-reader-bar">
         <span>{item.tag || 'Ajuda'}</span>
-        <button type="button" aria-label="Fechar leitura" onClick={() => dialog.current.close()}>
-          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round">
-            <path d="M5 5l14 14M19 5L5 19" />
-          </svg>
-        </button>
+        <CloseButton aria-label="Fechar leitura" onClick={() => dialog.current.close()} />
       </div>
       <article>
         <h2 id="guide-title">{item.title}</h2>

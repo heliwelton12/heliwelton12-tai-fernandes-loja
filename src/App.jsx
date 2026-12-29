@@ -1,3 +1,4 @@
+import { CloseButton, CloseIcon, useConfirmation } from './StoreDialogs'
 import IntimateDetails from './IntimateDetails'
 import { withProductCopy, withStoreCover, isIntimate, detailRows } from './lib/intimateCatalog'
 import { useArticles } from './lib/articles'
@@ -354,6 +355,7 @@ function Icon({ name, size = 22 }) {
 }
 
 function App() {
+  const ask = useConfirmation()
   const [menuOpen, setMenuOpen] = useState(false)
   const [search, setSearch] = useState('')
   const [catalogFilters, setCatalogFilters] = useState(DEFAULT_CATALOG_FILTERS)
@@ -1082,10 +1084,8 @@ useEffect(() => {
     setToast('Dados salvos neste aparelho')
   }
 
-  function clearProfile() {
-    const shouldClear = window.confirm(
-      'Remover o nome e o WhatsApp salvos neste aparelho?'
-    )
+  async function clearProfile() {
+    const shouldClear = (await ask('Remover dados salvos?', 'Seu nome e WhatsApp serão apagados deste aparelho.', 'Remover dados', 'Manter dados'))
 
     if (!shouldClear) return
 
@@ -1218,6 +1218,9 @@ useEffect(() => {
   }
 
   function changeQuantity(cartKey, delta) {
+    if (delta < 0 && cart.find(item => item.cartKey === cartKey)?.quantity === 1) {
+      return removeFromCart(cartKey)
+    }
     setCart((current) =>
       current
         .map((item) =>
@@ -1229,20 +1232,20 @@ useEffect(() => {
     )
   }
 
-  function removeFromCart(cartKey) {
+  async function removeFromCart(cartKey) {
     const item = cart.find((product) => product.cartKey === cartKey)
     if (!item) return
 
-    const confirmed = window.confirm(`Remover ${item.name} da sacola?`)
+    const confirmed = (await ask('Remover da sacola?', `Você quer retirar “${item.name}” da sua sacola?`, 'Remover', 'Manter na sacola'))
     if (!confirmed) return
 
     setCart((current) => current.filter((product) => product.cartKey !== cartKey))
     setToast('Produto removido da sacola')
   }
 
-  function clearCart() {
+  async function clearCart() {
     if (!cart.length) return
-    const confirmed = window.confirm('Esvaziar toda a sacola?')
+    const confirmed = (await ask('Esvaziar a sacola?', 'Todas as peças serão removidas da sua sacola.', 'Esvaziar sacola', 'Manter peças'))
     if (!confirmed) return
     setCart([])
     setToast('Sacola esvaziada')
@@ -1329,11 +1332,11 @@ useEffect(() => {
       <header className={`header ${headerCompact ? 'compact' : ''}`}>
         <div className="header-main">
           <button
-            className="mobile-menu-button"
+            className={menuOpen ? 'mobile-menu-button tf-close' : 'mobile-menu-button'} type="button"
             onClick={() => setMenuOpen((prev) => !prev)}
             aria-expanded={menuOpen} aria-label={menuOpen?"Fechar menu":"Abrir menu"}
           >
-            <Icon name="menu" size={26} />
+            {menuOpen ? <CloseIcon /> : <Icon name="menu" size={26} />}
           </button>
 
           <div className="search-wrap desktop-only global-search">
@@ -1353,17 +1356,12 @@ useEffect(() => {
             />
 
             {headerSearch && (
-              <button
-                type="button"
-                className="search-clear"
+              <CloseButton className="search-clear"
                 onClick={() => {
                   setHeaderSearch('')
                   setSearchOpen(false)
                 }}
-                aria-label="Limpar busca"
-              >
-                ×
-              </button>
+                aria-label="Limpar busca" />
             )}
 
             {searchOpen && headerSearch.trim() && (
@@ -1539,17 +1537,12 @@ useEffect(() => {
           />
 
           {headerSearch && (
-            <button
-              type="button"
-              className="search-clear"
+            <CloseButton className="search-clear"
               onClick={() => {
                 setHeaderSearch('')
                 setSearchOpen(false)
               }}
-              aria-label="Limpar busca"
-            >
-              ×
-            </button>
+              aria-label="Limpar busca" />
           )}
 
           {searchOpen && headerSearch.trim() && (
@@ -1739,13 +1732,9 @@ useEffect(() => {
 
                   {quickBuyId === product.id && (
                     <div className="home-quick-buy">
-                      <button
-                        className="home-quick-buy-close"
+                      <CloseButton className="home-quick-buy-close"
                         onClick={() => setQuickBuyId(null)}
-                        aria-label="Fechar compra rápida"
-                      >
-                        ×
-                      </button>
+                        aria-label="Fechar compra rápida" />
 
                       {hasSizeOptions(product) && (
                         <label>
@@ -1908,13 +1897,9 @@ useEffect(() => {
 
                     {quickBuyId === product.id && (
                       <div className="quick-buy-panel">
-                        <button
-                          className="quick-buy-close"
+                        <CloseButton className="quick-buy-close"
                           onClick={() => setQuickBuyId(null)}
-                          aria-label="Fechar compra rápida"
-                        >
-                          ×
-                        </button>
+                          aria-label="Fechar compra rápida" />
 
                         {hasSizeOptions(product) && (
                           <label>
@@ -1991,6 +1976,7 @@ useEffect(() => {
       {adultGateOpen && (
         <div className="adult-gate-backdrop" onClick={cancelAdultAccess}>
           <div className="adult-gate" onClick={(event) => event.stopPropagation()}>
+            <CloseButton aria-label="Fechar confirmação de idade" onClick={cancelAdultAccess} />
             <span className="adult-gate-badge">18+</span>
             <p className="eyebrow">ACESSO RESTRITO</p>
             <h2>Esta seção é destinada a maiores de 18 anos.</h2>
@@ -2050,7 +2036,7 @@ useEffect(() => {
                 <h2>Favoritos</h2>
                 {lunaAccess}
               </div>
-              <button onClick={() => setFavoritesOpen(false)} aria-label="Fechar favoritos">×</button>
+              <CloseButton onClick={() => setFavoritesOpen(false)} aria-label="Fechar favoritos" />
             </div>
 
             {favoriteProducts.length ? (
@@ -2105,7 +2091,7 @@ useEffect(() => {
                 <h2>Meus dados</h2>
                 {lunaAccess}
               </div>
-              <button onClick={() => setAccountOpen(false)} aria-label="Fechar minha conta">×</button>
+              <CloseButton onClick={() => setAccountOpen(false)} aria-label="Fechar minha conta" />
             </div>
 
             <div className="account-content">
@@ -2174,13 +2160,9 @@ useEffect(() => {
                   </p>
                 )}
               </div>
-              <button
-                className="cart-close"
+              <CloseButton className="cart-close"
                 onClick={() => setCartOpen(false)}
-                aria-label="Fechar sacola"
-              >
-                ×
-              </button>
+                aria-label="Fechar sacola" />
             </div>
 
             {!cart.length ? (
@@ -2482,13 +2464,9 @@ useEffect(() => {
       {previewProduct && (
         <div className="product-modal-backdrop" onClick={() => setPreviewProduct(null)}>
           <div className="product-modal product-modal-gallery tf-piece-dialog" role="dialog" aria-modal="true" aria-label={`Detalhes de ${previewProduct.name}`} onClick={(event) => event.stopPropagation()}>
-            <button
-              className="product-modal-close"
+            <CloseButton className="product-modal-close"
               onClick={() => setPreviewProduct(null)}
-              aria-label="Fechar detalhes"
-            >
-              ×
-            </button>
+              aria-label="Fechar detalhes" />
 
             <div className="product-gallery">
               <div className="product-gallery-main">

@@ -1,3 +1,4 @@
+import { useConfirmation } from './StoreDialogs'
 import { useEffect, useState } from 'react'
 import { supabase } from './lib/supabaseClient'
 import { articleImage } from './lib/articles'
@@ -20,6 +21,7 @@ async function removeCover(path) {
 }
 
 export default function AdminArticles({ active, optimize, phone }) {
+  const ask = useConfirmation()
   const [items, setItems] = useState(null)
   const [draft, setDraft] = useState(null)
   const [file, setFile] = useState(null)
@@ -118,7 +120,7 @@ export default function AdminArticles({ active, optimize, phone }) {
   }
 
   async function remove(item) {
-    if (busy || !window.confirm('Excluir “' + item.title + '” do carrossel? Esta ação não pode ser desfeita.')) return
+    if (busy || !(await ask('Excluir conteúdo?', `“${item.title}” será excluído definitivamente do carrossel.`, 'Excluir conteúdo'))) return
     setBusy(true)
     setMessage('')
     try {
@@ -169,8 +171,8 @@ export default function AdminArticles({ active, optimize, phone }) {
         {draft.steps.map(([heading, text], i) => <div className="ta-step" key={i}>
           <label>Subtítulo {i + 1} (opcional)<input maxLength={120} value={heading} onChange={e => updateStep(i, 0, e.target.value)} /></label>
           <label>Texto {i + 1}<textarea rows={4} required maxLength={1500} value={text} onChange={e => updateStep(i, 1, e.target.value)} /></label>
-          {draft.steps.length > 1 && <button type="button" onClick={() => {
-            if (!text && !heading || window.confirm('Remover esta parte do texto?')) {
+          {draft.steps.length > 1 && <button type="button" onClick={async () => {
+            if (!text && !heading || (await ask('Remover parte do texto?', `O trecho ${i + 1} será retirado deste conteúdo.`, 'Remover trecho'))) {
               setDraft({ ...draft, steps: draft.steps.filter((_, n) => i !== n) })
             }
           }}>Remover parte</button>}

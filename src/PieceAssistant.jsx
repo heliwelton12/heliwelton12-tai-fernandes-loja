@@ -1,3 +1,4 @@
+import { CloseButton } from './StoreDialogs'
 import {lunaStatus,enhance} from './lib/lunaCloud.js'
 import {useRef,useState,useEffect} from 'react'
 import {questions,answer} from './lib/pieceAssistant.js'
@@ -52,7 +53,7 @@ export default function PieceAssistant({product,store,payments,phone,products,on
    <dialog ref={box} aria-label="Luna, assistente virtual" onClick={event=>{if(event.target===box.current)box.current.close()}}>
      <div className="lia-chat">
        <header><Mark/><strong>Luna<small>Assistente virtual da Tai Fernandes</small></strong>
-       <button type="button" aria-label="Fechar conversa" onClick={()=>box.current.close()}>×</button></header>
+       <CloseButton aria-label="Fechar conversa" onClick={()=>box.current.close()} /></header>
        {product&&<div className="lia-product"><img alt="" src={product.image}/><b>{product.name}</b></div>}
        <div className="lia-log" role="log" ref={log} aria-live="polite">
          <p>{greeting || <>Oi! Sou a Luna. {product?'O que você quer saber sobre esta peça?':'Posso te ajudar a escolher. Para qual ocasião você procura uma peça?'}</>}</p>
