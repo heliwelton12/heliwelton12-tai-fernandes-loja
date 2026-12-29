@@ -1,5 +1,9 @@
 # Changelog
 
+## 28/12/2026 — capas editoriais
+
+- Cinco capas WebP de 1200 × 700 px independentes das fotos das categorias. A camisola seca na horizontal, sem peso nas alças.
+
 ## 28/12/2026 — ajuste na prévia
 
 - Categorias e Todos os produtos exibem o texto sem faixa de imagem. Os controles de mini banner ficam somente em Novidades. Capas da home preservadas.

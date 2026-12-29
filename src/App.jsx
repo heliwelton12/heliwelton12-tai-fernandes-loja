@@ -1772,7 +1772,7 @@ useEffect(() => {
             ))}
           </div>
         </section>
-        <CareGuides categories={categories} phone={whatsappNumber} />
+        <CareGuides phone={whatsappNumber} />
 
           </>
         ) : (

@@ -1,9 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
+import caimento from './conteudos/caimento.webp'
+import secagem from './conteudos/secagem.webp'
+import etiquetas from './conteudos/etiquetas.webp'
+import organizacao from './conteudos/organizacao.webp'
+import lavagem from './conteudos/lavagem.webp'
 import './store-guide.css'
 
 const articles = [
   {
-    tag: 'Lavagem', slug: 'lingeries', title: 'Como lavar lingerie de renda sem puxar os fios',
+    tag: 'Lavagem', cover: lavagem, title: 'Como lavar lingerie de renda sem puxar os fios',
     steps: [
       ['Antes de molhar', 'Veja se a etiqueta permite lavagem em água. Separe as cores claras das escuras e feche os ganchos para que não prendam na renda.'],
       ['Na mão', 'Dissolva um pouco de sabão para roupas delicadas em água fria, se a etiqueta permitir. Mova a peça devagar na água, sem esfregar a renda. Enxágue até sair a espuma.'],
@@ -12,7 +17,7 @@ const articles = [
     ],
   },
   {
-    tag: 'Organização', slug: 'conjuntos', title: 'Como guardar o sutiã sem amassar o bojo',
+    tag: 'Organização', cover: organizacao, title: 'Como guardar o sutiã sem amassar o bojo',
     steps: [
       ['Deixe secar por completo', 'Depois de lavar, devolva o formato ao bojo com as mãos. Deixe o sutiã secar apoiado em uma superfície plana e ventilada, sem pendurá-lo pelas alças.'],
       ['Na gaveta', 'Feche os colchetes e alinhe os sutiãs um atrás do outro, todos virados para o mesmo lado. Evite virar um bojo do avesso para encaixá-lo no outro.'],
@@ -20,7 +25,7 @@ const articles = [
     ],
   },
   {
-    tag: 'Guia de etiquetas', slug: 'pijamas', title: 'Pode ir na máquina? Aprenda a ler a etiqueta do pijama',
+    tag: 'Guia de etiquetas', cover: etiquetas, title: 'Pode ir na máquina? Aprenda a ler a etiqueta do pijama',
     steps: [
       ['Bacia de lavagem', 'O número dentro da bacia é a temperatura máxima da água em graus Celsius. Uma mão dentro dela indica lavagem manual. A bacia riscada indica que a peça não deve ser lavada em água.'],
       ['Traços embaixo da bacia', 'Um traço pede um processo suave e dois pedem um processo muito suave. Ajuste o programa da máquina e reduza a carga para evitar atrito.'],
@@ -29,7 +34,7 @@ const articles = [
     ],
   },
   {
-    tag: 'Secagem', slug: 'camisolas', title: 'Do tanque ao varal sem esticar as alças da camisola',
+    tag: 'Secagem', cover: secagem, title: 'Do tanque ao varal sem esticar as alças da camisola',
     steps: [
       ['Retire o excesso de água', 'Confira a etiqueta. Se a lavagem em água for permitida, apoie o tecido molhado com as duas mãos ao tirá-lo do tanque. Evite levantar a camisola só pelas alças.'],
       ['Escolha o apoio', 'Se a etiqueta pedir secagem na horizontal, estenda a peça sobre uma toalha seca em uma superfície plana e ventilada. Troque a toalha se ficar úmida.'],
@@ -37,7 +42,7 @@ const articles = [
     ],
   },
   {
-    tag: 'Caimento', slug: 'baby-doll', title: 'Baby doll ou camisola? Como escolher para dormir',
+    tag: 'Caimento', cover: caimento, title: 'Baby doll ou camisola? Como escolher para dormir',
     steps: [
       ['Observe como você dorme', 'Se você se mexe bastante e prefere um short, experimente um baby doll. Se o elástico na cintura incomoda, uma camisola soltinha pode ser mais agradável.'],
       ['Compare com uma peça sua', 'Abra seu pijama favorito sobre a cama. Meça o comprimento e a largura de uma lateral à outra na altura do quadril, sem esticar. Compare com as medidas da peça aberta, não com a circunferência do corpo.'],
@@ -121,7 +126,7 @@ export function StoreHelp({ store, payments, phone }) {
   </>
 }
 
-export function CareGuides({ categories, phone }) {
+export function CareGuides({ phone }) {
   const [selected, setSelected] = useState(null)
   const track = useRef(null)
   function move(direction) {
@@ -140,10 +145,10 @@ export function CareGuides({ categories, phone }) {
     </div>
     <div className="tf-guides-track" ref={track}>
       {articles.map(item => {
-        const src = categories.find(c => c.slug === item.slug)?.image
-        return <button type="button" key={item.slug} onClick={() => setSelected(item)}>
+        const src = item.cover
+        return <button type="button" key={item.tag} onClick={() => setSelected(item)}>
           <span className="tf-guides-photo">
-            {src && <img loading="lazy" alt="" src={src} onError={e => { e.target.hidden = true }} />}
+            {src && <img width="1200" height="700" loading="lazy" alt="" src={src} onError={e => { e.target.hidden = true }} />}
             <small>{item.tag}</small>
           </span>
           <strong>{item.title}</strong>
