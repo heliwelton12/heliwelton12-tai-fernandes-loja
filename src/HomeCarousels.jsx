@@ -102,7 +102,7 @@ export function CampaignCarousel({ categories, onCategory, onAll }) {
             <div className="tf-campaign-content">
               <h1>{item.title[0]}<br/><em>{item.title[1]}</em></h1>
               <p>{item.description}</p>
-              <button className="tf-campaign-cta" onClick={() => openCampaign(item)}>{item.button}<Arrow direction={1}/></button>
+              <button className="tf-campaign-cta" onClick={() => openCampaign(item)}>{item.button}</button>
             </div>
             <div className="tf-campaign-photo">
               <img src={item.image} alt="" width={item.width} height={item.height} decoding="async" loading="eager" fetchPriority={i === 0 ? 'high' : 'auto'}/>
@@ -118,4 +118,3 @@ export function CampaignCarousel({ categories, onCategory, onAll }) {
     </section>
   )
 }
-

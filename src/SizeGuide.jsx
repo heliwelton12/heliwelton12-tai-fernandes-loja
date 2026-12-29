@@ -79,6 +79,6 @@ export default function SizeGuide({ products, phone }) {
       ['E se o busto e o quadril indicarem tamanhos diferentes?', 'Para conjuntos, confirme se as peças podem ser escolhidas separadamente. Para camisolas, veja qual região precisa de mais espaço e confira a elasticidade do tecido.'],
       ['Posso usar o tamanho do meu jeans?', 'Use o manequim como ponto de partida. Compare as medidas do corpo com a tabela do modelo antes de decidir.'],
     ].map(([question,answer])=><details key={question}><summary>{question}</summary><p>{answer}</p></details>)}
-    <a href={'https://wa.me/'+phone+'?text='+encodeURIComponent(message)} target="_blank" rel="noreferrer">Confirmar tamanho com a Tai ↗</a>
+    <a href={'https://wa.me/'+phone+'?text='+encodeURIComponent(message)} target="_blank" rel="noreferrer">Confirmar tamanho com a Tai</a>
   </div>
 }

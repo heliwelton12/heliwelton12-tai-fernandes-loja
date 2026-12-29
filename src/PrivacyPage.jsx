@@ -4,7 +4,7 @@ function PrivacyPage() {
   return (
     <main className="legal-page">
       <div className="legal-shell">
-        <a className="legal-back" href="/">← Voltar para a loja</a>
+        <a className="legal-back" href="/">Voltar para a loja</a>
 
         <header className="legal-header">
           <p className="eyebrow">PRIVACIDADE</p>

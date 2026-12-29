@@ -69,7 +69,7 @@ export function Reader({ item, close, phone, products, story = false }) {
         </div> : title}
         {item.sizing ? <SizeGuide products={products} phone={phone} /> : <>
         {item.steps.map(([title, copy], index) => <section key={index}>{title && <h3>{title}</h3>}<p>{copy}</p></section>)}
-        <a href={'https://wa.me/' + phone + '?text=' + encodeURIComponent('Olá, Tai! Vim pelo site e tenho uma dúvida sobre ' + item.title + '.')} target="_blank" rel="noreferrer">Falar com a Tai no WhatsApp ↗</a>
+        <a href={'https://wa.me/' + phone + '?text=' + encodeURIComponent('Olá, Tai! Vim pelo site e tenho uma dúvida sobre ' + item.title + '.')} target="_blank" rel="noreferrer">Falar com a Tai no WhatsApp</a>
         </>}
       </article>
     </div>

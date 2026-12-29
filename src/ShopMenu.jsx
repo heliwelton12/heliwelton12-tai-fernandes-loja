@@ -23,7 +23,7 @@ export default function ShopMenu({categories,products,mobile=false,active,onSele
       {!!colors.length && <div><strong>Cores</strong>{colors.map(color=><button key={color} onClick={()=>select(name,{color})}>{color}</button>)}</div>}
     </> : <div><strong>Outras categorias</strong>{regular.filter(c=>safe.some(p=>p.category===c.name)).map(c=><button key={c.name} onClick={()=>select(c.name)}>{c.name}</button>)}</div>}
     <div className="tf-menu-sizes"><strong>Tamanhos</strong>{displaySizes(sizes).map(size=><button disabled={!sizes.includes(size)} title={sizes.includes(size)?undefined:"Indisponível"} key={size} onClick={()=>select(name,{size})}>{size}</button>)}</div>
-    <button className="tf-viewall" onClick={()=>select(name)}>{name===all?'Ver catálogo completo':'Ver tudo em '+name} →</button>
+    <button className="tf-viewall" onClick={()=>select(name)}>{name===all?'Ver catálogo completo':'Ver tudo em '+name}</button>
    </div>
  }
  return <div className={mobile?'tf-mobile-links':'nav-row desktop-only tf-navigation'} onMouseLeave={mobile?undefined:close} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))close()}}>

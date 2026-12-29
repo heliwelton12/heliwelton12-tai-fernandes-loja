@@ -48,7 +48,7 @@ export default function PieceAssistant({product,store,payments,phone,products,on
  const options=items=><div className="lia-prompts">{items.map(q=><button type="button" key={q} disabled={!!pending} onClick={()=>ask(q)}>{q}</button>)}</div>
  return <section className={'lia'+(product?'':' luna-global')} aria-label={product?'Perguntas sobre a peça':'Ajuda para escolher'}>
    {product?<><button className="lia-launch" type="button" onClick={()=>box.current.showModal()}>
-     <Mark/><span>Fale com a Luna<small>Assistente virtual da Tai Fernandes</small></span><span aria-hidden="true">›</span>
+     <Mark/><span>Fale com a Luna<small>Assistente virtual da Tai Fernandes</small></span>
    </button>{options(prompts)}</>:<button ref={launcher} type="button" className="luna-float" hidden={hidden} aria-label="Fale com a Luna" onClick={()=>box.current.showModal()}><Mark/>Luna</button>}
    <dialog ref={box} aria-label="Luna, assistente virtual" onClick={event=>{if(event.target===box.current)box.current.close()}}>
      <div className="lia-chat">
@@ -60,9 +60,9 @@ export default function PieceAssistant({product,store,payments,phone,products,on
          {messages.map(({q,text,contact,cards,filters},i)=><div key={i} ref={i===messages.length-1?last:null}>
            <p className="lia-mine">{q}</p>
            <p>{text}
-           {contact&&phone&&<a target="_blank" rel="noopener noreferrer" href={'https://wa.me/'+phone+'?text='+encodeURIComponent('Olá! '+(product?'Tenho uma dúvida sobre '+product.name+'. ':'')+q)}>Falar com a equipe no WhatsApp ↗</a>}</p>
+           {contact&&phone&&<a target="_blank" rel="noopener noreferrer" href={'https://wa.me/'+phone+'?text='+encodeURIComponent('Olá! '+(product?'Tenho uma dúvida sobre '+product.name+'. ':'')+q)}>Falar com a equipe no WhatsApp</a>}</p>
            {cards?.map(({p,photo,chosen,detail})=><button key={p.id} type="button" className="luna-card" onClick={()=>{box.current.close();onOpen(p,filters?.size,chosen)}}>
-             {photo&&<img alt="" src={photo}/>}<span><b>{p.name}</b>{detail&&<small>{detail}</small>}<strong>{money(p.price)} · Ver peça →</strong></span>
+             {photo&&<img alt="" src={photo}/>}<span><b>{p.name}</b>{detail&&<small>{detail}</small>}<strong>{money(p.price)} · Ver peça</strong></span>
            </button>)}
          </div>)}
          {pending&&<div role="status" ref={node=>{if(node)node.scrollIntoView({block:'nearest'})}}><p className="lia-mine">{pending}</p><p>Luna está respondendo…</p></div>}

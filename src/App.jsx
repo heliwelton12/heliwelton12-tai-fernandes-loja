@@ -1378,7 +1378,6 @@ useEffect(() => {
                         onClick={() => selectSearchCategory(category.name)}
                       >
                         <span>{category.name}</span>
-                        <Icon name="arrow" size={15} />
                       </button>
                     ))}
                   </div>
@@ -1559,7 +1558,6 @@ useEffect(() => {
                       onClick={() => selectSearchCategory(category.name)}
                     >
                       <span>{category.name}</span>
-                      <Icon name="arrow" size={15} />
                     </button>
                   ))}
                 </div>
@@ -1675,7 +1673,7 @@ useEffect(() => {
                       </div>
                       <p>{category.subtitle}</p>
                       <span className="category-explore">
-                        Explorar <Icon name="arrow" size={16} />
+                        Explorar
                       </span>
                     </div>
                   </button>
@@ -2151,7 +2149,7 @@ useEffect(() => {
           <aside ref={drawerRef} className="cart-drawer tf-order" role="dialog" aria-modal="true" aria-label="Sacola e finalização do pedido" onClick={(event) => event.stopPropagation()}>
             <div className="cart-header">
               <div>
-                {checkoutStep && <button type="button" className="tf-return" onClick={()=>setCheckoutStep(false)}>← Voltar à sacola</button>}
+                {checkoutStep && <button type="button" className="tf-return" onClick={()=>setCheckoutStep(false)}>Voltar à sacola</button>}
                 <h2>{checkoutStep?'Finalizar pedido':'Minha sacola'}</h2>
                 {lunaAccess}
                 {!!cart.length && (
@@ -2451,7 +2449,7 @@ useEffect(() => {
                   {checkoutStep ? <button className="finish-order-button" onClick={finishOrder}>
                     <Icon name="chat" size={20}/> Finalizar pelo WhatsApp
                   </button> : <button className="finish-order-button" onClick={()=>setCheckoutStep(true)}>
-                    Continuar pedido →
+                    Continuar pedido
                   </button>}
                 </div>
               </>

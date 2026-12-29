@@ -469,7 +469,6 @@
 .tf-category-carousel-photo img {position:absolute;inset:0;border-radius:0;object-position:center 17%}
 .tf-category-carousel-photo:after {content:'';position:absolute;inset:0;background:linear-gradient(transparent 53%,#250b1599)}
 .tf-category-carousel-name {position:absolute;bottom:0;left:0;width:100%;padding:17px 20px;color:white;font:500 clamp(21px,1.9vw,32px) var(--tf-serif);text-shadow:0 1px 4px #29091966}
-.tf-category-carousel-name:after {content:'→';margin-left:auto;font:22px Arial}
 .tf-category-carousel-name small {font:600 11px Arial;text-shadow:none}
 .tf-category-carousel-tile:focus-visible {outline-offset:-4px!important}
 @media(max-width:980px){
@@ -492,7 +491,6 @@
 .tf-category-carousel-track {grid-auto-columns:calc((100% - 12px)/2);gap:12px}
 .tf-category-carousel-name {padding:12px;font-size:19px}
 .tf-category-carousel-photo {aspect-ratio:.79}
-.tf-category-carousel-name:after {font-size:16px}
 }
 @media(max-width:540px){
 .tf-campaign-slides {height:clamp(430px,114vw,565px)}
@@ -659,7 +657,6 @@
 .lia button{cursor:pointer;font:inherit}
 .lia .lia-launch,.lia-chat header,.lia-product,.lia-chat form{display:flex;gap:10px;align-items:center}
 .lia .lia-launch{border:0;background:none;padding:0;width:100%;text-align:left;font-size:15px;font-weight:700;color:#842844}
-.lia-launch span:last-child{margin-left:auto;font-size:24px}
 .lia small{display:block;font-size:12px;color:#705e65;font-weight:400}
 .lia-prompts{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
 .lia .lia-prompts button{padding:8px 13px;border-radius:22px;background:white;border:1px solid #eacbd4;color:#992f52;font-weight:600;font-size:13px;box-shadow:0 3px 8px #6a243009}
