@@ -1,5 +1,9 @@
 # Changelog
 
+## 28/12/2026 — ajuste na prévia
+
+- Categorias e Todos os produtos exibem o texto sem faixa de imagem. Os controles de mini banner ficam somente em Novidades. Capas da home preservadas.
+
 ## 28/12/2026 — em revisão
 
 - Apresentações de categorias, mini banners e prévia no painel. A migração category_pages.sql já foi aplicada ao Supabase da loja.

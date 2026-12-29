@@ -52,17 +52,17 @@ export function usePageMeta(name, page) {
   }, [name, title, description])
 }
 
-export function CategoryIntro({ page, cover, preview }) {
+export function CategoryIntro({ page, banners, preview }) {
   const [expanded, setExpanded] = useState(false)
   const [failed, setFailed] = useState('')
-  const desktop = page.desktop || cover || page.mobile
+  const desktop = page.desktop || page.mobile
   const mobile = page.mobile || desktop
   const source = preview === 'mobile' ? mobile : desktop
   const pair = desktop + '|' + mobile
   const [first, ...more] = page.description.trim().split(/\n+/)
   return (
     <div className="tf-intro" data-preview={preview}>
-      {page.show_banner && source && failed !== pair && (
+      {banners && page.show_banner && source && failed !== pair && (
         <picture>
           {!preview && <source media="(max-width: 700px)" srcSet={mobile} />}
           <img alt="" src={source} onError={() => setFailed(pair)} />

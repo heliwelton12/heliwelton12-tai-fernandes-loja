@@ -1682,7 +1682,7 @@ useEffect(() => {
           </div>
 
           {newestProducts.some(product => product.isNew) && (
-            <CategoryIntro page={pageContent({ slug: 'new' }, pages.new)} />
+            <CategoryIntro page={pageContent({ slug: 'new' }, pages.new)} banners />
           )}
           <div className="new-arrivals-grid">
             {newestProducts.map((product) => (
@@ -1784,7 +1784,7 @@ useEffect(() => {
             </nav>
             <div className="category-page-heading">
               <h1>{activeCategory}</h1>
-              <CategoryIntro key={activeCategory} page={page} cover={activeCategoryRecord?.image} />
+              <CategoryIntro key={activeCategory} page={page} banners={false} />
             </div>
           </div>
 

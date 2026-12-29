@@ -105,10 +105,10 @@ function PageForm({ category, optimize, busy, setBusy }) {
       <label>Descrição · use Enter para separar os parágrafos
         <textarea rows={6} maxLength={1800} value={page.description} onChange={e => change('description', e.target.value)} />
       </label>
-      <label className="tf-switch"><input type="checkbox" checked={page.show_banner}
-        onChange={e => change('show_banner', e.target.checked)} />Exibir mini banner</label>
-      {page.show_banner && <>
-        <small>JPG, PNG ou WebP até 8 MB. Sem imagem própria, usamos a capa da categoria. No celular, usamos o banner do computador quando disponível. Mantenha o destaque no centro.</small>
+      {section && <label className="tf-switch"><input type="checkbox" checked={page.show_banner}
+        onChange={e => change('show_banner', e.target.checked)} />Exibir mini banner</label>}
+      {section && page.show_banner && <>
+        <small>JPG, PNG ou WebP até 8 MB. No celular, usamos o banner do computador quando disponível. Mantenha o destaque no centro.</small>
         {['desktop','mobile'].map(device => <BannerField key={device} device={device}
           url={page[device]} update={file => select(device, file)} />)}
       </>}
@@ -124,7 +124,7 @@ function PageForm({ category, optimize, busy, setBusy }) {
         </select>
       </label>
       <div><h3>{category.name}</h3>
-        <CategoryIntro key={preview} page={page} cover={category.cover_url} preview={preview} />
+        <CategoryIntro key={preview} page={page} banners={section} preview={preview} />
       </div>
       <button className="tf-save" type="submit">{busy ? 'Salvando…' : 'Salvar apresentação'}</button>
       <span role="status">{message}</span>
@@ -138,7 +138,7 @@ export default function CategoryPageEditor({ categories, optimize }) {
   const options = [...categories, ...special]
   const selected = options.find(item => item.id === id)
   return <details className="tf-page-editor">
-    <summary>Descrições e mini banners</summary>
+    <summary>Descrições das categorias e novidades</summary>
     <p>As alterações são independentes das capas da página inicial. Salve antes de trocar de página.</p>
     <label>Página
       <select disabled={busy} value={selected?.id || ''} onChange={e => setId(e.target.value)}>
